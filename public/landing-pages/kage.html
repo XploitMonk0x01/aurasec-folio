@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kage — Where stillness reveals the unseen</title>
-<meta name="description" content="A five-chapter night walk through a Kyoto mountain temple. Charred cypress, lantern light and a vermilion moon, rendered live in WebGL.">
+<meta name="description" content="A six-chapter night walk through a Kyoto mountain temple. Charred cypress, lantern light and a vermilion moon, rendered live in WebGL.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070a'/%3E%3Ccircle cx='16' cy='17' r='8' fill='%23e0231c'/%3E%3Crect x='4' y='8' width='24' height='2.6' fill='%23dfe7e0'/%3E%3Crect x='7' y='13' width='18' height='2' fill='%23dfe7e0'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="secret-pathways-assets/fonts.css">
 <style>
@@ -412,8 +412,12 @@ h1,h2,h3{ font-weight:400; margin:0; letter-spacing:-.005em; }
 .les .bar{ position:absolute; left:0; bottom:-1px; height:1px; width:100%; background:var(--vermilion);
   transform:scaleX(0); transform-origin:left; transition:transform .7s var(--ease-out); }
 .les:hover .bar{ transform:scaleX(1); }
+.certs{ margin-top:clamp(28px,4vh,48px); border-top:1px solid var(--line-soft); padding-top:18px; }
+.certs h3{ margin:0 0 14px; font-size:clamp(16px,1.4vw,21px); font-weight:400; letter-spacing:-.005em; }
+.certs ul{ margin:0; padding:0; list-style:none; }
+.certs li{ font-size:13px; line-height:1.9; color:#909b95; }
 
-/* — chapter IV: eternity */
+/* — chapter V: eternity */
 .fin{ min-height:100svh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
 .fin .eyebrow{ margin-bottom:26px; }
 .fin h2{ font-size:clamp(38px,7.4vw,124px); line-height:.94; letter-spacing:-.03em; text-transform:uppercase; }
@@ -881,7 +885,68 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
   [data-rv]{ opacity:1 !important; transform:none !important; }
   .mask-line > span,.word{ opacity:1 !important; transform:none !important; }
 }
+
+/* — interlude: the night watch
+     A chapter with its own frame: the copy sits in the page's usual reading
+     column, and the court renders in a bounded window beside it rather than
+     across the whole viewport. Two scenes on one page, deliberately framed
+     apart so neither reads as a bug in the other. */
+.watch-grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);
+  gap:clamp(30px,5vw,84px); align-items:center; }
+.watch-copy h2{ max-width:15ch; }
+.watch-story{ margin-top:clamp(20px,3.4vh,34px); max-width:46ch; }
+.watch-story .lead{ font-size:clamp(15px,1.16vw,19px); line-height:1.66; color:#c2cdc5;
+  text-shadow:0 1px 20px rgba(3,6,8,.9); }
+.watch-story .body{ margin-top:18px; }
+.watch-meta{ display:flex; flex-wrap:wrap; gap:clamp(20px,3vw,44px);
+  margin-top:clamp(26px,4.4vh,42px); border-top:1px solid var(--line-soft); padding-top:20px; }
+.watch-meta b{ display:block; font-size:clamp(18px,1.7vw,25px); font-weight:300;
+  letter-spacing:-.02em; color:var(--bone); font-variant-numeric:tabular-nums; }
+.watch-meta span{ font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+.watch-hint{ display:flex; align-items:center; gap:10px; margin-top:24px;
+  font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+.watch-hint i{ width:5px; height:5px; border-radius:50%; background:var(--vermilion);
+  box-shadow:0 0 10px var(--vermilion); flex:0 0 auto; }
+
+.watch-stage{ position:relative; margin:0; aspect-ratio:1/1.02;
+  background:radial-gradient(72% 62% at 50% 44%, rgba(24,32,44,.5), rgba(5,7,10,0) 74%); }
+/* the court dissolves into the page instead of ending on a rectangle edge */
+.watch-stage::after{ content:''; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(72% 62% at 50% 46%, transparent 44%, rgba(5,7,10,.60)); }
+/* The court's night is its own, darker than the temple behind it, so the edge
+   is drawn as a plate rather than hidden: a hairline keeps the transition
+   reading as a deliberate inset window instead of a rectangle that got away. */
+#watch-gl{ position:absolute; inset:0; width:100%; height:100%; display:block;
+  border:1px solid rgba(223,231,224,.1);
+  opacity:0; transition:opacity 1.1s var(--ease-out); }
+#watch-gl.is-ready{ opacity:1; }
+.watch-load{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--muted);
+  transition:opacity .6s var(--ease); text-align:center; }
+.watch-stage[data-state="ready"] .watch-load{ opacity:0; }
+.watch-stage[data-state="error"] .watch-load{ color:var(--vermilion); }
+.watch-stage[data-state="error"] .watch-load::after{ content:' — 3D unavailable'; }
+.watch-stage figcaption{ position:absolute; left:0; right:0; bottom:0; z-index:2;
+  display:flex; justify-content:space-between; align-items:baseline;
+  padding-top:12px; border-top:1px solid var(--line-soft);
+  font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+.watch-stage figcaption .jp{ letter-spacing:.24em; color:var(--bone-dim); }
+@media (max-width:1080px){
+  .watch-grid{ grid-template-columns:1fr; gap:clamp(24px,5vw,40px); }
+  .watch-stage{ max-width:520px; width:100%; }
+}
 </style>
+<!-- The interlude's court is a second, independent scene. This page's temple
+     runs on the old global build; the diorama loads the module build beside
+     it. Both are served locally — the page still calls nothing external. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "./watch/three.module.js",
+    "three/addons/": "./watch/addons/"
+  }
+}
+</script>
 </head>
 <body data-layout-hero="b" data-layout-story="b" data-layout-gallery="b"
       data-layout-curriculum="b" data-layout-closing="b" data-layout-footer="b">
@@ -922,6 +987,7 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
     <a class="nav-link" href="#gate" data-cursor><span>About</span><span class="alt">概要</span></a>
     <a class="nav-link" href="#pathways" data-cursor><span>Projects</span><span class="alt">作品</span></a>
     <a class="nav-link" href="#lessons" data-cursor><span>Skills</span><span class="alt">技術</span></a>
+    <a class="nav-link" href="#watch" data-cursor><span>Interlude</span><span class="alt">番人</span></a>
     <a class="nav-link" href="#eternity" data-cursor><span>Contact</span><span class="alt">連絡</span></a>
   </nav>
   <button class="nav-burger" aria-label="Menu" data-cursor><i></i><i></i></button>
@@ -932,13 +998,13 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
 <!-- ============================================================ hero -->
 <section class="hero" id="hero" data-cam="0">
   <div class="hero-top">
-    <div class="eyebrow" data-rv="fade" style="display:none"><span class="dot"></span> Portfolio 2026 — Chandan Singh</div>
+    <div class="eyebrow" data-rv="fade" style="display:none"><span class="dot"></span> Portfolio 2026 — Chandan Semwal</div>
     <h1 class="display h-hero">
       <span class="mask-line"><span>Cybersecurity.</span></span>
       <span class="mask-line"><span>Forensics.</span></span>
       <span class="mask-line"><span>Code.</span></span>
     </h1>
-    <p class="hero-sub body" data-rv="up">Final-year B.Tech CSE student building security tools, hunting threats, and shipping full-stack systems. DFIR · OSINT · VAPT · AI Automation.</p>
+    <p class="hero-sub body" data-rv="up">Final-year B.Tech CSE (Quick Heal) student building security tools, hunting threats, and shipping full-stack systems. DFIR · Malware · OSINT · VAPT · AI Automation.</p>
   </div>
 
   <div class="hero-spacer"></div>
@@ -990,10 +1056,11 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
     <span class="k"><b>01</b> — About</span><span class="rule"></span><span class="k jp">概要</span>
   </div>
   <div class="gate-grid">
-    <h2 class="display h-sec" data-rv="up">Digital forensics investigator. Malware analyst. Builder of security tools.</h2>
+    <h2 class="display h-sec" data-rv="up">Digital forensics investigator. Malware analyst. OSINT hunter. Builder of security tools.</h2>
     <div class="gate-copy">
-      <p class="lead" data-rv="up">Final-year B.Tech CSE student at Parul University with hands-on experience in digital forensics, malware analysis, OSINT, and cybersecurity. I build security-focused projects using LLMs, LangGraph, MCP, and Python — from AI-powered CTF mentors to law enforcement FIR automation.</p>
-      <p class="body" data-rv="up">Every project starts with a real problem: how do you triage 4+ Indian legal corpora in under 30 seconds? How do you teach exploitation safely in isolated Docker sandboxes? How do you give a CTF player progressive hints grounded in 5,000 real writeups? I don't collect badges — I ship tools.</p>
+      <p class="lead" data-rv="up">Final-year B.Tech CSE (IEP Quick Heal Cybersecurity specialization) at Parul University, Vadodara, Gujarat, India — 2023–2027, CGPA 7.7 — with hands-on experience in digital forensics, malware analysis, threat hunting and OSINT. Built four security and AI projects — CrimeGPT, XploitVerse, RailRoute and OSINTprober — using Go, Python, TypeScript and RAG. Identified 10+ critical web vulnerabilities as a Cybersecurity Intern and hold seven industry certifications. Seeking a DFIR or cybersecurity/development internship.</p>
+      <p class="body" data-rv="up">Every project starts with a real problem: how do you triage 4+ Indian legal corpora in under 30 seconds? How do you teach exploitation safely in isolated Docker sandboxes? How do you give a CTF player progressive hints grounded in 5,000 real writeups? I don't collect badges — I ship tools.
+      <p class="body" data-rv="up">Cybersecurity Intern at Hacktify Cyber Security (Remote), Feb 2025 – Mar 2025: identified and documented 10+ critical web vulnerabilities across client web applications with Burp Suite, and analyzed captured traffic with Wireshark to surface IOCs and command-and-control patterns.</p></p>
       <a class="arrowlink" href="#pathways" data-rv="fade" data-cursor>
         <span>See the projects</span>
         <span class="ar"><svg viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg></span>
@@ -1002,8 +1069,8 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
   </div>
   <div class="gate-stats" data-rv="up">
     <div><b>4+</b><span>Projects</span></div>
-    <div><b>34</b><span>Repos</span></div>
-    <div><b>6</b><span>Certs</span></div>
+    <div><b>55</b><span>Repos</span></div>
+    <div><b>7</b><span>Certs</span></div>
     <div><b>∞</b><span>Curiosity</span></div>
   </div>
 </section>
@@ -1035,7 +1102,7 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
         <i class="glow" style="--gx:80.2%; --gy:23.9%; --gr:22%; --gt:6.1s; --gt2:9.7s; --gc1:rgba(255,142,108,.50); --gc2:rgba(212,56,38,.24)"></i>
         <div class="card-lab"><b>XploitVerse</b><span class="jp">実験場</span></div>
       </div>
-      <div class="card-meta"><span>Cybersecurity cloud platform</span><span>01 / 03</span></div>
+      <div class="card-meta"><span>On-demand cybersecurity lab platform</span><span>01 / 04</span></div>
     </article>
     <article class="card" data-rv="up" data-view="1" data-cursor>
       <div class="card-fr" data-frame>
@@ -1043,15 +1110,23 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
         <i class="glow glow--flame" style="--gx:70.5%; --gy:47.2%; --gr:14%; --gt:3.7s; --gt2:5.3s; --gc1:rgba(255,198,124,.62); --gc2:rgba(226,118,40,.30)"></i>
         <div class="card-lab"><b>CrimeGPT</b><span class="jp">法務AI</span></div>
       </div>
-      <div class="card-meta"><span>AI law enforcement platform</span><span>02 / 03</span></div>
+      <div class="card-meta"><span>AI law enforcement platform</span><span>02 / 04</span></div>
     </article>
     <article class="card" data-rv="up" data-view="2" data-cursor>
       <div class="card-fr" data-frame>
                 <span class="card-ar"><svg viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg></span>
         <i class="glow" style="--gx:48.0%; --gy:16.8%; --gr:20%; --gt:7.3s; --gt2:11.2s; --gc1:rgba(255,138,104,.52); --gc2:rgba(208,54,36,.24)"></i>
-        <div class="card-lab"><b>CTF-GPT</b><span class="jp">戦術AI</span></div>
+        <div class="card-lab"><b>RailRoute</b><span class="jp">路線</span></div>
       </div>
-      <div class="card-meta"><span>AI pair-hacking CLI mentor</span><span>03 / 03</span></div>
+      <div class="card-meta"><span>Multi-hop Indian Railways route planner</span><span>03 / 04</span></div>
+    </article>
+    <article class="card" data-rv="up" data-view="3" data-cursor>
+      <div class="card-fr" data-frame>
+                <span class="card-ar"><svg viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg></span>
+        <i class="glow" style="--gx:48.0%; --gy:16.8%; --gr:20%; --gt:7.3s; --gt2:11.2s; --gc1:rgba(255,138,104,.52); --gc2:rgba(208,54,36,.24)"></i>
+        <div class="card-lab"><b>OSINTprober</b><span class="jp">調査</span></div>
+      </div>
+      <div class="card-meta"><span>OSINT research interface</span><span>04 / 04</span></div>
     </article>
   </div>
 </section>
@@ -1081,38 +1156,93 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
     <div class="les" data-les="0" data-cursor>
       <span class="k">01</span>
       <h3>DFIR &amp; Forensics<em class="jp">調査</em></h3>
-      <p>Autopsy, Sleuth Kit, Volatility, Wireshark, disk analysis, memory forensics, PCAP analysis.</p>
+      <p>Autopsy, Sleuth Kit, Volatility, Memory Forensics, Disk Analysis, Artifact Recovery, Wireshark, PCAP Analysis, Threat Hunting.</p>
       <span class="t">Core</span><i class="bar"></i>
     </div>
     <div class="les" data-les="1" data-cursor>
       <span class="k">02</span>
       <h3>Malware Analysis<em class="jp">解析</em></h3>
-      <p>Ghidra, IDA Pro, x64dbg, PEStudio, YARA rules, static &amp; dynamic analysis.</p>
+      <p>Ghidra, IDA Pro, x64dbg, PEStudio, YARA, Static &amp; Dynamic Analysis, x86/x64 Assembly.</p>
       <span class="t">Advanced</span><i class="bar"></i>
     </div>
     <div class="les" data-les="2" data-cursor>
       <span class="k">03</span>
       <h3>Offensive Security<em class="jp">攻撃</em></h3>
-      <p>Burp Suite, Nmap, Metasploit, SQLMap, OWASP Top 10, VAPT methodology.</p>
+      <p>Burp Suite, Nmap, Metasploit, Hydra, Gobuster, SQLMap, VAPT, OWASP Top 10.</p>
       <span class="t">Active</span><i class="bar"></i>
     </div>
     <div class="les" data-les="3" data-cursor>
       <span class="k">04</span>
       <h3>AI &amp; Automation<em class="jp">自動</em></h3>
-      <p>LangGraph, LangChain, RAG, MCP, prompt engineering, Groq, Ollama.</p>
+      <p>LangGraph, LangChain, LLM Integration, RAG, MCP, Prompt Engineering.</p>
       <span class="t">Building</span><i class="bar"></i>
     </div>
     <div class="les" data-les="4" data-cursor>
       <span class="k">05</span>
-      <h3>Development<em class="jp">開発</em></h3>
-      <p>Python, JavaScript, Next.js, MERN, Docker, AWS, Linux, Java.</p>
+      <h3>Development &amp; Infrastructure<em class="jp">開発</em></h3>
+      <p>Python, Bash, Node.js, Express.js, FastAPI, PostgreSQL, Redis, Docker, Linux.</p>
       <span class="t">Full-stack</span><i class="bar"></i>
     </div>
+    <div class="les" data-les="5" data-cursor>
+      <span class="k">06</span>
+      <h3>Cloud Security<em class="jp">クラウド</em></h3>
+      <p>AWS, IAM, S3, CloudTrail, GuardDuty.</p>
+      <span class="t">Cloud</span><i class="bar"></i>
+    </div>
+    <div class="les" data-les="6" data-cursor>
+      <span class="k">07</span>
+      <h3>OSINT &amp; Threat Intelligence<em class="jp">調査</em></h3>
+      <p>OSINT, Splunk, IOC Analysis, Username and Email Enumeration.</p>
+      <span class="t">OSINT</span><i class="bar"></i>
+    </div>
+  </div>
+  <div class="certs" data-rv="up">
+    <h3>Certifications</h3>
+    <ul>
+      <li>Quick Heal Certified Threat Hunter</li>
+      <li>Quick Heal Certified Malware Essentials</li>
+      <li>Quick Heal Certified Vulnerability Assessment and Penetration Testing Analyst</li>
+      <li>Quick Heal Certified Network Security Analyst</li>
+      <li>Quick Heal Certified Mobile Application Penetration Testing Analyst</li>
+      <li>Quick Heal Certified Managing Cloud Infrastructure and Security Analyst</li>
+      <li>Certified Network Security Practitioner (CNSP)</li>
+    </ul>
   </div>
 </section>
 
-<!-- ============================================================ chapter IV -->
-<section class="sec fin" id="eternity" data-cam="4">
+<!-- ============================================================ chapter IV: the night watch -->
+<section class="sec watch" id="watch" data-cam="4">
+  <div class="sec-head" data-rv="fade">
+    <span class="k"><b>番</b> — Interlude</span><span class="rule"></span><span class="k jp">夜番</span>
+  </div>
+  <div class="watch-grid">
+    <div class="watch-copy">
+      <h2 class="display h-sec" data-rv="up">A scene is not a game until someone is standing guard.</h2>
+      <div class="watch-story">
+        <p class="lead" data-rv="up">Past midnight the temple keeps one figure on the steps. He does not chase, shoot or speak: he watches one lantern, and decides what belongs in the courtyard. That is the whole discipline of this portfolio, pointed at play instead of defence — and the first painted frame of a small stealth game I keep sketching between CTF boxes.</p>
+        <p class="body" data-rv="up">Built the same way as everything else here, only with a camera to move through it: geometry authored by hand in a script, one PBR material set, a single shadow-casting moon and a vermilion rim light, and an idle clip baked into a glTF that weighs under 20 KB. The loop stops the moment the chapter leaves the screen. Game development, like forensics, is mostly knowing what to leave out.</p>
+      </div>
+      <div class="watch-meta" data-rv="fade">
+        <div><b>126</b><span>Triangles</span></div>
+        <div><b>11</b><span>Primitives</span></div>
+        <div><b>1</b><span>Idle clip</span></div>
+        <div><b>0</b><span>Textures</span></div>
+      </div>
+      <p class="watch-hint" data-rv="fade"><i></i>Drag to walk around the court. Tap the lantern to put it out.</p>
+    </div>
+    <figure class="watch-stage" data-rv="fade" data-state="loading">
+      <canvas id="watch-gl" aria-hidden="true"></canvas>
+      <span class="watch-load" aria-hidden="true">Summoning the sentinel</span>
+      <figcaption>
+        <span>Sentinel — GLB · PBR · one idle clip</span>
+        <span class="jp">番人</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ chapter V: eternity -->
+<section class="sec fin" id="eternity" data-cam="5">
   <!-- foreground: the closing horizon: hill, ruins, grass, and the last branch -->
   <div class="fg" data-fg="eternity" aria-hidden="true">
     <span class="fg-el fg-hill" data-fg-in="up">
@@ -1143,7 +1273,7 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
 </section>
 
 <!-- ============================================================ footer -->
-<footer class="foot" data-cam="5">
+<footer class="foot" data-cam="6">
   <!-- foreground: one planting along the lower edge of the colophon -->
   <div class="fg" data-fg="foot" aria-hidden="true">
     <span class="fg-el fg-bush" data-fg-in="up">
@@ -1168,6 +1298,7 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
       <li><a href="#gate" data-cursor>About</a></li>
       <li><a href="#pathways" data-cursor>Projects</a></li>
       <li><a href="#lessons" data-cursor>Skills</a></li>
+      <li><a href="#watch" data-cursor>Interlude</a></li>
       <li><a href="#eternity" data-cursor>Contact</a></li>
     </ul></div>
     <div><h4>Profiles</h4><ul>
@@ -1184,7 +1315,7 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
     </ul></div>
   </div>
   <div class="foot-base">
-    <span>© 2026 Chandan Singh</span>
+    <span>© 2026 Chandan Semwal</span>
     <span class="jp">探求は技術である</span>
     <span>WebGL · Three.js · India</span>
   </div>
@@ -4033,8 +4164,9 @@ const CAM = [
   { p: [ -5.6, 2.35, 11.6 ], t: [  1.2, 5.60, -14.0 ], fov: 48 },  /* 1 the sanmon  */
   { p: [  1.2, 3.60,  2.2 ], t: [ -0.6, 7.50, -22.0 ], fov: 40 },  /* 2 gardens     */
   { p: [  5.2, 2.10, -3.4 ], t: [ -2.6, 7.00, -20.0 ], fov: 46 },  /* 3 craft       */
-  { p: [  0.0, 7.60, -16.0 ], t: [  0.0, 13.0, -40.0 ], fov: 42 }, /* 4 afterlight  */
-  { p: [  0.0, 10.5, -20.0 ], t: [  0.0, 3.00, -34.0 ], fov: 46 }  /* 5 footer      */
+  { p: [  2.6, 5.00, -9.6 ], t: [ -1.3, 10.2, -30.0 ], fov: 44 },  /* 4 the watch   */
+  { p: [  0.0, 7.60, -16.0 ], t: [  0.0, 13.0, -40.0 ], fov: 42 }, /* 5 afterlight  */
+  { p: [  0.0, 10.5, -20.0 ], t: [  0.0, 3.00, -34.0 ], fov: 46 }  /* 6 footer      */
 ];
 const RIG = { prog: 0, smooth: 0, mx: 0, my: 0, tmx: 0, tmy: 0, intro: 0, focus: -1, focusAmt: 0 };
 let curveP, curveT, tmpCam;
@@ -4326,7 +4458,7 @@ function wireHeroExit() {
 function wireNav() {
   let last = 0;
   const rail = $('#rail');
-  const names = ['The Hidden Gate', 'The Sanmon', 'Still Gardens', 'Sacred Craft', 'Afterlight', 'Colophon'];
+  const names = ['The Hidden Gate', 'The Sanmon', 'Still Gardens', 'Sacred Craft', 'The Night Watch', 'Afterlight', 'Colophon'];
   SECS.forEach((s, i) => {
     const b = document.createElement('button');
     b.innerHTML = '<i></i>'; b.title = names[i] || '';
@@ -4814,5 +4946,12 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 else addEventListener('DOMContentLoaded', boot);
 })();
 </script>
+<!-- The temple's global build stamps window.__THREE__, and the module build
+     reads that stamp as "a second copy is already running" and warns. Two
+     copies *are* running, on purpose and in separate canvases, so the marker
+     is cleared to keep a deliberate choice out of the console. -->
+<script>delete window.__THREE__;</script>
+<!-- the night-watch court: one canvas, one GLB, its own render loop -->
+<script type="module" src="watch/scene.js"></script>
 </body>
 </html>

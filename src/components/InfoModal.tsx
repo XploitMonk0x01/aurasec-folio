@@ -39,7 +39,7 @@ export function InfoModal({ isOpen, onClose }: InfoModalProps) {
               <span>Authored Kyoto Temple Experience</span>
             </div>
             <p className="text-xs text-neutral-400 leading-relaxed">
-              A live five-chapter nocturnal walk through a Kyoto mountain temple. Charred cypress, lantern light, and a vermilion moon rendered via WebGL and layered WebP parallax surfaces.
+              A live six-chapter nocturnal walk through a Kyoto mountain temple. Charred cypress, lantern light, and a vermilion moon rendered via WebGL and layered WebP parallax surfaces.
             </p>
           </div>
 

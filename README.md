@@ -10,7 +10,8 @@ A Kyoto mountain temple night walk experience featuring full HTML + DOM/CSS + Th
 
 ### Features
 - **Authentic Kyoto Temple Night Experience:** Charred cypress, lantern glow, vermilion moon, live WebGL particles, and fog shaders.
-- **5-Chapter Dynamic Navigation:** Approach, Sanmon Gate, Lantern Court, Moonlit Waters, and Temple Depths.
+- **6-Chapter Dynamic Navigation:** Approach, Sanmon Gate, Lantern Court, Moonlit Waters, Temple Depths, and The Night Watch.
+- **The Night Watch Interlude:** A sixth chapter — 夜番, a story-driven three.js scene (separate r187 runtime, low-poly sentinel GLB with an idle clip, and a lantern that can be put out).
 - **Custom Atmospheric Engine:** Live live font injection, weight, size ceiling, tracking, and vermilion primary accent override.
 - **Multi-Device Responsive Canvas:** Responsive fullscreen, MacBook Pro, iPad Pro, and iPhone 15 Pro testing modes.
 - **Dual Integration Models:** Use directly as a self-hosted modular component or via `@designcodeio/threeui`.
@@ -24,6 +25,7 @@ kage-landing-page/
 ├── public/
 │   └── landing-pages/
 │       ├── kage.html                                # Byte-exact authored document
+│       ├── watch/                                  # Night Watch interlude (scene.js, sentinel.glb, vendored r187 runtime + addons)
 │       └── secret-pathways-assets/
 │           ├── fonts.css                            # Local subset font styles
 │           ├── three.min.js                         # Local Three.js runtime
@@ -45,6 +47,8 @@ kage-landing-page/
 │   ├── Scene.tsx                                    # Standard reference scene
 │   ├── App.tsx                                      # Full interactive studio
 │   └── main.tsx
+├── scripts/
+│   └── build-sentinel.mjs                         # Generates the night watch sentinel GLB
 └── vite.config.ts
 ```
 
@@ -65,6 +69,11 @@ npm run dev
 ### 3. Build for Production
 ```bash
 npm run build
+```
+
+### 4. Rebuild the Sentinel GLB
+```bash
+npm run build:sentinel
 ```
 
 ---
