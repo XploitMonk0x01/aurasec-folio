@@ -285,17 +285,22 @@ h1,h2,h3{ font-weight:400; margin:0; letter-spacing:-.005em; }
 .card:nth-child(1) .card-fr{
   background:
     linear-gradient(180deg,rgba(3,6,9,.04) 36%,rgba(3,6,9,.72) 100%),
-    url('secret-pathways-assets/generated/kage-approach.webp') center / cover no-repeat;
+    url('secret-pathways-assets/generated-hf/card-xploitverse.png') center / cover no-repeat;
 }
 .card:nth-child(2) .card-fr{
   background:
     linear-gradient(180deg,rgba(3,6,9,.06) 36%,rgba(3,6,9,.74) 100%),
-    url('secret-pathways-assets/generated/kage-lantern-court.webp') center / cover no-repeat;
+    url('secret-pathways-assets/generated-hf/card-crimegpt.png') center / cover no-repeat;
 }
 .card:nth-child(3) .card-fr{
   background:
     linear-gradient(180deg,rgba(3,6,9,.05) 36%,rgba(3,6,9,.74) 100%),
-    url('secret-pathways-assets/generated/kage-moonwater.webp') center / cover no-repeat;
+    url('secret-pathways-assets/generated-hf/card-railroute.png') center / cover no-repeat;
+}
+.card:nth-child(4) .card-fr{
+  background:
+    linear-gradient(180deg,rgba(3,6,9,.05) 36%,rgba(3,6,9,.74) 100%),
+    url('secret-pathways-assets/generated-hf/card-osintprober.png') center / cover no-repeat;
 }
 .card-fr::after{ content:''; position:absolute; inset:0;
   background:linear-gradient(transparent 46%, rgba(4,6,9,.80)); pointer-events:none; }
@@ -909,6 +914,7 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
   box-shadow:0 0 10px var(--vermilion); flex:0 0 auto; }
 
 .watch-stage{ position:relative; margin:0; aspect-ratio:1/1.02;
+  background:url('secret-pathways-assets/generated-hf/sentinel-court.png') center / cover no-repeat;
   background:radial-gradient(72% 62% at 50% 44%, rgba(24,32,44,.5), rgba(5,7,10,0) 74%); }
 /* the court dissolves into the page instead of ending on a rectangle edge */
 .watch-stage::after{ content:''; position:absolute; inset:0; pointer-events:none;
@@ -935,6 +941,46 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
   .watch-grid{ grid-template-columns:1fr; gap:clamp(24px,5vw,40px); }
   .watch-stage{ max-width:520px; width:100%; }
 }
+
+/* ============================================================= WALK MODE (game)
+   A playable first-person mode inside the same temple: named actions
+   (move/look/sprint/interact), radial-deadzone mouse-look, spring-damped
+   camera offset, trauma shake hook. The film rig keeps ownership until
+   the player takes it; Esc or scroll hands the camera back. */
+.walk-ui{ position:fixed; inset:0; z-index:70; pointer-events:none; opacity:0; visibility:hidden;
+  transition:opacity .6s var(--ease-out), visibility 0s linear .6s; }
+body.is-walking .walk-ui{ opacity:1; visibility:visible; transition:opacity .6s var(--ease-out); }
+.walk-ui.onprompt{ opacity:1; visibility:visible; transition:opacity .6s var(--ease-out); }
+.walk-hint{ position:absolute; left:50%; bottom:34px; transform:translateX(-50%); text-align:center;
+  font-size:10px; letter-spacing:.26em; text-transform:uppercase; color:rgba(223,231,224,.85);
+  text-shadow:0 2px 18px rgba(0,0,0,.95); background:rgba(5,7,10,.55); padding:10px 18px;
+  border:1px solid rgba(223,231,224,.18); backdrop-filter:blur(8px); }
+.walk-hint b{ color:var(--ember); font-weight:500; }
+.walk-hint .keys{ display:block; margin-top:6px; font-size:9px; letter-spacing:.2em; color:var(--muted); }
+.walk-count{ position:absolute; top:calc(var(--nav-h) + 16px); right:var(--pad); text-align:right;
+  font-size:10px; letter-spacing:.24em; text-transform:uppercase; color:var(--bone-dim);
+  text-shadow:0 2px 16px rgba(0,0,0,.95); }
+.walk-count b{ display:block; font-size:26px; font-weight:300; letter-spacing:.04em; color:var(--bone); margin-top:4px; font-variant-numeric:tabular-nums; }
+.walk-count b em{ font-style:normal; color:var(--ember); }
+.walk-dot{ position:absolute; left:50%; top:50%; width:5px; height:5px; margin:-2.5px; border-radius:50%;
+  background:rgba(223,231,224,.9); box-shadow:0 0 8px rgba(223,231,224,.8); }
+.walk-toast{ position:absolute; left:50%; top:18%; transform:translate(-50%,-8px); opacity:0;
+  font-size:12px; letter-spacing:.3em; text-transform:uppercase; color:var(--bone);
+  text-shadow:0 2px 22px rgba(0,0,0,.95); transition:opacity .5s var(--ease-out), transform .6s var(--ease-out); text-align:center; }
+.walk-toast.on{ opacity:1; transform:translate(-50%,0); }
+.walk-toast b{ color:#ffb03a; font-weight:600; }
+.walk-toast small{ display:block; margin-top:8px; font-size:9px; letter-spacing:.24em; color:var(--muted); }
+.walk-cta{ pointer-events:auto; }
+body.is-walking .nav, body.is-walking .rail, body.is-walking .cur-dot{ opacity:0 !important; pointer-events:none !important; }
+body.is-walking{ overflow:hidden; }
+.walk-enter{ position:absolute; left:50%; bottom:9%; transform:translateX(-50%); pointer-events:auto;
+  cursor:pointer; font-size:11px; font-weight:500; letter-spacing:.28em; text-transform:uppercase; color:var(--bone);
+  border:1px solid rgba(223,231,224,.35); border-radius:100px; padding:16px 30px;
+  background:rgba(5,7,10,.55); backdrop-filter:blur(10px); transition:background .4s,color .4s,border-color .4s,transform .4s var(--ease-out); }
+.walk-enter:hover{ background:var(--bone); color:#05070a; border-color:var(--bone); transform:translateX(-50%) translateY(-2px); }
+body.is-walking .walk-enter{ display:none; }
+@media (max-width:820px){ .walk-enter{ bottom:14%; } .walk-hint{ width:86vw; } }
+
 </style>
 <!-- The interlude's court is a second, independent scene. This page's temple
      runs on the old global build; the diorama loads the module build beside
@@ -993,6 +1039,17 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
   <button class="nav-burger" aria-label="Menu" data-cursor><i></i><i></i></button>
 </header>
 
+
+<!-- walk mode UI: first-person night walk (game layer) -->
+<div class="walk-ui" id="walk-ui" aria-hidden="true">
+  <div class="walk-dot"></div>
+  <div class="walk-count">Embers gathered<b><em id="walk-n">0</em> / 7</b></div>
+  <div class="walk-toast" id="walk-toast"><span id="walk-toast-tx"></span><small id="walk-toast-sub"></small></div>
+  <div class="walk-hint" id="walk-hint"><span id="walk-hint-tx">Gather the <b>7 embers</b>, then reach the sentinel at the gate.</span>
+    <span class="keys">W A S D move · SHIFT hurry · E kindle · ESC step back</span></div>
+  <button class="walk-enter" id="walk-enter" data-cursor>Walk the night</button>
+</div>
+
 <div class="page" id="top">
 
 <!-- ============================================================ hero -->
@@ -1011,6 +1068,7 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
 
   <div class="hero-foot">
     <div class="hero-cue" data-rv="fade"><span>Scroll to explore</span><span class="track"><i></i></span></div>
+    <button class="arrowlink walk-cta" id="walk-enter-hero" data-rv="fade" data-cursor style="margin-top:14px"><span>Walk the night — playable</span><span class="ar"><svg viewBox="0 0 14 14" fill="none"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg></span></button>
     <div class="chapters" id="chips">
       <div class="chip" data-chip="0" data-rv="up" data-cursor><span class="num">01</span>
         <span class="tx"><b>About</b><p>The mission, the mindset, and the operational base.</p></span></div>
@@ -2979,6 +3037,7 @@ function buildLantern(x, z, s, y) {
 
   g.position.set(x, y || 0, z); g.scale.setScalar(s || 1);
   scene.add(g);
+  WORLD.lanterns = WORLD.lanterns || []; WORLD.lanterns.push(g);
   return g;
 }
 
@@ -4821,6 +4880,7 @@ function frame(now) {
   }
 
   applyCamera();
+  if (RIG.walk && window.__walkCam) window.__walkCam();
   updateWorld(dt);
   render();
   queue();
@@ -4939,7 +4999,7 @@ function start() {
   running = true; tPrev = performance.now();
   INTRO.t0 = shot !== null ? 0 : (REDUCE ? performance.now() - 4000 : performance.now());
   queue();
-  window.__kage = window.__secret = { RIG: RIG, WORLD: WORLD, WORD: WORD, CAM: CAM, POST: POST, renderer: renderer, scene: scene, camera: camera, anchors: () => anchors };
+  window.__kage = window.__secret = { RIG: RIG, WORLD: WORLD, WORD: WORD, CAM: CAM, POST: POST, renderer: renderer, scene: scene, camera: camera, anchors: () => anchors, THREE: (typeof THREE !== 'undefined' ? THREE : null) };
 }
 
 if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(boot, 0);
@@ -4953,5 +5013,339 @@ else addEventListener('DOMContentLoaded', boot);
 <script>delete window.__THREE__;</script>
 <!-- the night-watch court: one canvas, one GLB, its own render loop -->
 <script type="module" src="watch/scene.js"></script>
+<script>
+/* ================= WALK THE NIGHT (playable game layer) =================
+   First-person walk inside the temple court: WASD + mouse-look (pointer
+   lock), spring-damped movement, head-bob, trauma shake, 7 embers to
+   gather, then reach the sentinel at the top of the stairs.
+   Actions by intent: move / look / sprint / interact.
+   The film rig keeps the camera until the player takes it (RIG.walk);
+   Esc or pointer-unlock hands it straight back. */
+(function () {
+  'use strict';
+  var REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var K = null;
+  function tryBoot() {
+    var k = window.__kage;
+    if (!k || !k.scene || !k.RIG || k.fallback) return false;
+    K = k; return true;
+  }
+
+  /* ---------- tiny synth feedback (no audio assets needed) ---------- */
+  var AC = null;
+  function blip(f0, f1, dur, gain) {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+      g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { /* silent */ }
+  }
+
+  /* ---------- glow sprite texture (self-contained) ---------- */
+  function glowTex(THREE) {
+    var S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+    var x = c.getContext('2d'), g = x.createRadialGradient(S/2, S/2, 0, S/2, S/2, S/2);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,220,170,.85)');
+    g.addColorStop(0.55, 'rgba(255,150,70,.28)'); g.addColorStop(1, 'rgba(255,120,50,0)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    return new THREE.CanvasTexture(c);
+  }
+
+  /* ---------- game state ---------- */
+  var G = {
+    active: false, won: false, got: 0, total: 7,
+    pos: null, vel: null, yaw: 0, pitch: 0.16,
+    bobPh: 0, trauma: 0, shakeT: 0, hitStopUntil: 0,
+    keys: {}, embers: [], sentinel: null, gateRing: null, gateLight: null,
+    burstMesh: null, burstPool: [],
+    joy: { x: 0, y: 0, id: -1, sx: 0, sy: 0 }, look: { id: -1, lx: 0, ly: 0 },
+    booted: false, lockWanted: false
+  };
+  var els = {};
+  function cacheEls() {
+    ['walk-ui','walk-n','walk-toast','walk-toast-tx','walk-toast-sub','walk-hint-tx','walk-enter','walk-enter-hero'].forEach(function (id) { els[id] = document.getElementById(id); });
+  }
+
+  function groundY(z) {
+    if (z > -11) return 0;
+    var t = Math.min(1, (-11 - z) / 22);
+    return 7 * Math.floor(t * 40 + 0.5) / 40;
+  }
+  function toast(main, sub, ms) {
+    if (!els['walk-toast']) return;
+    els['walk-toast-tx'].innerHTML = main;
+    els['walk-toast-sub'].textContent = sub || '';
+    els['walk-toast'].classList.add('on');
+    clearTimeout(toast._h);
+    toast._h = setTimeout(function () { els['walk-toast'].classList.remove('on'); }, ms || 2800);
+  }
+
+  function buildWorld() {
+    var THREE = (K && K.THREE) || window.THREE;
+    if (!THREE || !THREE.Vector3) return false;
+    G.THREE = THREE;
+    G.pos = new THREE.Vector3(0, 1.65, 13.6);
+    G.vel = new THREE.Vector3(0, 0, 0);
+    var tex = glowTex(THREE);
+    var spots = [];
+    var L = (K.WORLD && K.WORLD.lanterns) || [];
+    L.forEach(function (g) { spots.push([g.position.x * 0.82, 1.7 * (g.scale.y || 1) + (g.position.y || 0), g.position.z]); });
+    var extra = [[0, 2.0, -33.2], [-3.5, 1.4, 6.0], [3.5, 1.4, 4.0], [0, 3.2, -11.5], [-5.5, 1.5, -20], [5.5, 5.2, -27]];
+    spots = spots.concat(extra).slice(0, G.total);
+    spots.forEach(function (p, i) {
+      var m = new THREE.SpriteMaterial({ map: tex, color: 0xffb03a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.95 });
+      var sp = new THREE.Sprite(m);
+      sp.position.set(p[0], p[1], p[2]); sp.scale.setScalar(0.55);
+      sp.userData = { baseY: p[1], ph: i * 1.7, got: false };
+      K.scene.add(sp); G.embers.push(sp);
+    });
+    /* burst pool */
+    var BN = 90, bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BN * 3), 3));
+    bg.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(BN), 1));
+    var bm = new THREE.PointsMaterial({ size: 0.09, map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffc26e, opacity: 1 });
+    var pts = new THREE.Points(bg, bm); pts.frustumCulled = false; pts.renderOrder = 8;
+    K.scene.add(pts); G.burstMesh = pts; G.burstPool = [];
+    for (var i = 0; i < BN; i++) G.burstPool.push({ life: 9, max: 1, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0 });
+    /* sentinel gate at the top of the stairs */
+    var gate = new THREE.Group(); gate.position.set(0, 7, -34.5);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.07, 10, 40),
+      new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.0, fog: false }));
+    ring.position.y = 1.8; gate.add(ring); G.gateRing = ring;
+    var robe = new THREE.MeshStandardMaterial({ color: 0x14100e, roughness: 0.9, metalness: 0.05, emissive: 0xe0231c, emissiveIntensity: 0.08 });
+    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.62, 1.9, 12), robe); body.position.y = 0.95; gate.add(body);
+    var hood = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 12), robe); hood.position.y = 2.15; gate.add(hood);
+    var staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 8),
+      new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.8 })); staff.position.set(0.55, 1.2, 0.1); gate.add(staff);
+    var orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xff8a4c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 }));
+    orb.position.set(0.55, 2.45, 0.1); orb.scale.setScalar(0.5); gate.add(orb);
+    var gl2 = new THREE.PointLight(0xff5a24, 0, 12, 2); gl2.position.y = 2.0; gate.add(gl2); G.gateLight = gl2;
+    G.sentinel = gate;
+    K.scene.add(gate);
+    G.booted = true;
+    return true;
+  }
+
+  function burst(x, y, z, big) {
+    if (!G.burstPool.length) return;
+    var pool = G.burstPool, pos = G.burstMesh.geometry.attributes.position.array, A = G.burstMesh.geometry.attributes.aA.array;
+    var n = big ? 34 : 16;
+    for (var s = 0; s < n; s++) {
+      var idx = (Math.random() * pool.length) | 0, w = pool[idx];
+      var a = Math.random() * Math.PI * 2, sp = 0.5 + Math.random() * 1.6;
+      w.x = x; w.y = y; w.z = z;
+      w.vx = Math.cos(a) * sp; w.vz = Math.sin(a) * sp; w.vy = 0.8 + Math.random() * 1.8;
+      w.life = 0; w.max = 0.5 + Math.random() * 0.6;
+      pos[idx*3] = x; pos[idx*3+1] = y; pos[idx*3+2] = z; A[idx] = 1;
+    }
+    G.burstMesh.geometry.attributes.position.needsUpdate = true;
+    G.burstMesh.geometry.attributes.aA.needsUpdate = true;
+  }
+
+  /* ---------- enter / exit ---------- */
+  function enter() {
+    if (!tryBoot()) { toast('The temple is still waking…', 'try again in a moment'); return; }
+    if (!G.booted && !buildWorld()) { toast('The temple is still waking…', 'try again in a moment'); return; }
+    G.active = true; G.lockWanted = true;
+    K.RIG.walk = true;
+    document.body.classList.add('is-walking');
+    document.body.classList.remove('is-locked');
+    if (els['walk-ui']) els['walk-ui'].classList.add('onprompt');
+    if (!G.won) toast('Gather the <b>7 embers</b> lit along the lanterns', 'then climb to the sentinel at the gate');
+    var cv = document.querySelector('#gl');
+    if (cv && cv.requestPointerLock && matchMedia('(hover:hover)').matches) { try { cv.requestPointerLock(); } catch (e) {} }
+    blip(220, 330, 0.25, 0.05);
+  }
+  function exit() {
+    if (!G.active) return;
+    G.active = false; G.lockWanted = false;
+    if (K && K.RIG) K.RIG.walk = false;
+    document.body.classList.remove('is-walking');
+    if (els['walk-ui']) els['walk-ui'].classList.remove('onprompt');
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  document.addEventListener('pointerlockchange', function () {
+    if (G.active && G.lockWanted && !document.pointerLockElement && matchMedia('(hover:hover)').matches) {
+      /* user pressed Esc — leave walk mode (touch devices never lock) */
+      if (!('ontouchstart' in window)) exit();
+    }
+  });
+
+  /* ---------- input: named actions ---------- */
+  addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase();
+    G.keys[k] = true;
+    if (G.active && k === 'escape') exit();
+    if (G.active && k === 'e') interact();
+  });
+  addEventListener('keyup', function (e) { G.keys[e.key.toLowerCase()] = false; });
+  addEventListener('mousemove', function (e) {
+    if (!G.active || !document.pointerLockElement) return;
+    G.yaw -= e.movementX * 0.0022;
+    G.pitch = Math.max(-1.3, Math.min(1.3, G.pitch - e.movementY * 0.0022));
+  });
+  addEventListener('touchstart', function (e) {
+    if (!G.active) return;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (t.clientX < innerWidth * 0.45 && G.joy.id < 0) { G.joy.id = t.identifier; G.joy.sx = t.clientX; G.joy.sy = t.clientY; }
+      else if (G.look.id < 0) { G.look.id = t.identifier; G.look.lx = t.clientX; G.look.ly = t.clientY; }
+    }
+  }, { passive: true });
+  addEventListener('touchmove', function (e) {
+    if (!G.active) return;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (t.identifier === G.joy.id) { G.joy.x = (t.clientX - G.joy.sx) / 60; G.joy.y = (t.clientY - G.joy.sy) / 60; }
+      if (t.identifier === G.look.id) {
+        G.yaw -= (t.clientX - G.look.lx) * 0.005;
+        G.pitch = Math.max(-1.3, Math.min(1.3, G.pitch - (t.clientY - G.look.ly) * 0.005));
+        G.look.lx = t.clientX; G.look.ly = t.clientY;
+      }
+    }
+  }, { passive: true });
+  function touchEnd(e) {
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (t.identifier === G.joy.id) { G.joy.id = -1; G.joy.x = G.joy.y = 0; }
+      if (t.identifier === G.look.id) G.look.id = -1;
+    }
+  }
+  addEventListener('touchend', touchEnd, { passive: true });
+  addEventListener('touchcancel', touchEnd, { passive: true });
+
+  function interact() {
+    if (!G.active || G.won) return;
+    var best = null, bd = 4.2;
+    G.embers.forEach(function (s) {
+      if (s.userData.got) return;
+      var d = G.pos.distanceTo(s.position);
+      if (d < bd) { bd = d; best = s; }
+    });
+    if (best) collect(best);
+  }
+  function collect(s) {
+    s.userData.got = true; s.visible = false;
+    G.got++;
+    if (els['walk-n']) els['walk-n'].textContent = G.got;
+    burst(s.position.x, s.position.y, s.position.z, false);
+    G.trauma = Math.min(1, G.trauma + 0.18);
+    blip(660, 990, 0.18, 0.06);
+    if (G.got >= G.total && !G.won) {
+      toast('All embers kindled', 'the gate is open — climb to the sentinel');
+      if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'Reach the <b>sentinel</b> at the top of the stairs.';
+      blip(440, 880, 0.4, 0.07);
+    } else {
+      toast('Ember kindled · <b>' + G.got + ' / ' + G.total + '</b>', '');
+    }
+  }
+
+  /* ---------- per-frame update (called from temple frame via __walkCam) ---------- */
+  var lastT = performance.now();
+  window.__walkCam = function () {
+    if (!K || !G.active || !G.booted) return;
+    var now = performance.now();
+    var dt = Math.min(0.05, Math.max(0.0001, (now - lastT) / 1000)); lastT = now;
+    if (REDUCE) dt = Math.min(dt, 0.016);
+    var gdt = now < G.hitStopUntil ? dt * 0.08 : dt;
+
+    var f = (G.keys['w'] || G.keys['arrowup'] ? 1 : 0) - (G.keys['s'] || G.keys['arrowdown'] ? 1 : 0) - G.joy.y;
+    var r = (G.keys['d'] || G.keys['arrowright'] ? 1 : 0) - (G.keys['a'] || G.keys['arrowleft'] ? 1 : 0) + G.joy.x;
+    var len = Math.hypot(f, r); if (len > 1) { f /= len; r /= len; }
+    var sprint = G.keys['shift'] ? 1.65 : 1;
+    var speed = 3.1 * sprint;
+    var sy = Math.sin(G.yaw), cy = Math.cos(G.yaw);
+    var dx = (-sy * f + cy * r) * speed, dz = (-cy * f - sy * r) * speed;
+    var k = 1 - Math.exp(-8 * gdt);
+    G.vel.x += (dx - G.vel.x) * k; G.vel.z += (dz - G.vel.z) * k;
+    G.pos.x += G.vel.x * gdt; G.pos.z += G.vel.z * gdt;
+    G.pos.x = Math.max(-12, Math.min(12, G.pos.x));
+    G.pos.z = Math.max(-40, Math.min(15, G.pos.z));
+    if (G.pos.z < -11 && G.pos.z > -33) G.pos.x = Math.max(-4.4, Math.min(4.4, G.pos.x));
+    var L = (K.WORLD && K.WORLD.lanterns) || [];
+    for (var i = 0; i < L.length; i++) {
+      var lp = L[i].position, ddx = G.pos.x - lp.x, ddz = G.pos.z - lp.z, dd = Math.hypot(ddx, ddz);
+      if (dd < 0.85 && dd > 0.0001) { G.pos.x = lp.x + ddx / dd * 0.85; G.pos.z = lp.z + ddz / dd * 0.85; }
+    }
+    var spd = Math.hypot(G.vel.x, G.vel.z);
+    G.bobPh += spd * gdt * 1.9;
+    var bob = REDUCE ? 0 : Math.sin(G.bobPh * 2) * 0.045 * Math.min(1, spd / 3);
+    var eyeY = groundY(G.pos.z) + 1.65 + bob;
+
+    G.trauma = Math.max(0, G.trauma - dt * 1.3);
+    var sh = REDUCE ? 0 : G.trauma * G.trauma;
+    G.shakeT += dt * 30;
+    var sx = Math.sin(G.shakeT * 1.7) * sh * 0.12, sy2 = Math.sin(G.shakeT * 2.3 + 1.3) * sh * 0.09;
+
+    var cam = K.camera;
+    cam.position.set(G.pos.x + sx, eyeY + sy2, G.pos.z);
+    cam.rotation.order = 'YXZ';
+    cam.rotation.y = G.yaw;
+    cam.rotation.x = G.pitch + (REDUCE ? 0 : Math.sin(G.bobPh * 2) * 0.006 * Math.min(1, spd / 3));
+    cam.rotation.z = sx * 0.15;
+    if (Math.abs(cam.fov - 62) > 0.01) { cam.fov = 62; cam.updateProjectionMatrix(); }
+
+    var t = now / 1000;
+    G.embers.forEach(function (s) {
+      if (s.userData.got) return;
+      s.position.y = s.userData.baseY + Math.sin(t * 1.6 + s.userData.ph) * 0.16;
+      s.scale.setScalar(0.5 + Math.sin(t * 2.4 + s.userData.ph) * 0.07);
+      if (!G.won && G.pos.distanceTo(s.position) < 1.7) collect(s);
+    });
+
+    if (G.burstMesh) {
+      var posA = G.burstMesh.geometry.attributes.position.array, AA = G.burstMesh.geometry.attributes.aA.array;
+      G.burstPool.forEach(function (w, idx) {
+        if (w.life >= w.max) { AA[idx] = 0; return; }
+        w.life += gdt; w.vy -= 1.4 * gdt;
+        w.vx *= 1 - 1.8 * gdt; w.vz *= 1 - 1.8 * gdt;
+        w.x += w.vx * gdt; w.y += w.vy * gdt; w.z += w.vz * gdt;
+        posA[idx*3] = w.x; posA[idx*3+1] = w.y; posA[idx*3+2] = w.z;
+        AA[idx] = Math.max(0, 1 - w.life / w.max);
+      });
+      G.burstMesh.geometry.attributes.position.needsUpdate = true;
+      G.burstMesh.geometry.attributes.aA.needsUpdate = true;
+    }
+
+    if (G.sentinel) {
+      var open = G.got >= G.total;
+      G.gateRing.material.opacity += ((open ? 0.85 : 0.0) - G.gateRing.material.opacity) * Math.min(1, gdt * 3);
+      G.gateRing.rotation.z += gdt * (open ? 0.7 : 0.08);
+      G.gateLight.intensity = open ? 2.4 + Math.sin(t * 3) * 0.5 : 0;
+      G.sentinel.rotation.x = G.won ? Math.min(0.5, G.sentinel.rotation.x + gdt * 0.8) : Math.sin(t * 0.8) * 0.015;
+      if (open && !G.won) {
+        var gd = Math.hypot(G.pos.x, G.pos.z + 34.5);
+        if (gd < 2.4) {
+          G.won = true;
+          G.hitStopUntil = now + 130;
+          G.trauma = Math.min(1, G.trauma + 0.45);
+          burst(0, 9.2, -34.5, true);
+          blip(330, 660, 0.5, 0.09); setTimeout(function () { blip(660, 990, 0.6, 0.08); }, 160);
+          toast('The sentinel bows.', 'every ember lit · your work stands · ESC to return to the film');
+          if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'The way is lit. <b>ESC</b> returns you to the walk of the film.';
+        }
+      }
+    }
+  };
+
+  /* ---------- wire entry buttons ---------- */
+  function wire() {
+    cacheEls();
+    var b1 = els['walk-enter'], b2 = els['walk-enter-hero'];
+    if (b1) b1.addEventListener('click', enter);
+    if (b2) b2.addEventListener('click', enter);
+    addEventListener('scroll', function () {
+      var near = (window.scrollY || 0) < innerHeight * 0.7;
+      if (els['walk-ui']) els['walk-ui'].classList.toggle('onprompt', near && !G.active);
+    }, { passive: true });
+    if (els['walk-ui']) els['walk-ui'].classList.add('onprompt');
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+})();
+
+</script>
 </body>
 </html>
