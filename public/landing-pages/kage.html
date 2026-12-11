@@ -1024,6 +1024,33 @@ body.is-walking #fg-sky{ transition:opacity .25s var(--ease-out); }
 body.is-walking .walk-enter{ display:none; }
 @media (max-width:820px){ .walk-enter{ bottom:14%; } .walk-hint{ width:86vw; } }
 
+.walk-count .walk-bar{ display:block; width:118px; height:3px; background:rgba(223,231,224,.16); margin:7px 0 0 auto; overflow:hidden; }
+.walk-count .walk-bar i{ display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--vermilion),var(--ember),#ffb03a); transition:width .55s var(--ease-out); }
+.walk-count .walk-label{ display:block; margin-top:5px; font-size:8.5px; letter-spacing:.22em; color:var(--muted); }
+.walk-end{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .7s var(--ease-out), visibility 0s linear .7s; }
+.walk-end.on{ opacity:1; visibility:visible; transition:opacity .7s var(--ease-out); }
+.walk-end::before{ content:''; position:absolute; inset:0; background:radial-gradient(70% 62% at 50% 52%, rgba(224,35,28,.16), rgba(3,5,8,.54) 62%, rgba(3,5,8,.82)); }
+.walk-end-card{ position:relative; width:min(620px,88vw); text-align:center; padding:34px 30px 28px; border-top:1px solid rgba(255,90,60,.55); border-bottom:1px solid rgba(223,231,224,.16); background:linear-gradient(180deg,rgba(5,7,10,.70),rgba(5,7,10,.44)); backdrop-filter:blur(10px); transform:translateY(14px) scale(.985); transition:transform .8s cubic-bezier(.22,1.4,.36,1); }
+.walk-end.on .walk-end-card{ transform:translateY(0) scale(1); }
+.walk-end .eyebrow{ margin-bottom:16px; }
+.walk-end h2{ font-size:clamp(28px,4.4vw,54px); line-height:1.02; letter-spacing:-.02em; text-transform:uppercase; color:var(--bone); }
+.walk-end h2 em{ font-style:normal; color:var(--ember); }
+.walk-end p{ max-width:48ch; margin:16px auto 0; color:#b4bfb7; font-size:14px; line-height:1.7; }
+.walk-stats{ display:flex; justify-content:center; gap:clamp(20px,4vw,44px); margin-top:22px; }
+.walk-stats div b{ display:block; font-size:20px; font-weight:300; color:var(--bone); font-variant-numeric:tabular-nums; }
+.walk-stats div span{ font-size:8px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+.walk-actions{ display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin-top:26px; pointer-events:auto; }
+.walk-btn{ cursor:pointer; font-size:10px; font-weight:500; letter-spacing:.24em; text-transform:uppercase; color:var(--bone); border:1px solid rgba(223,231,224,.35); border-radius:100px; padding:13px 22px; background:rgba(5,7,10,.45); transition:background .35s,color .35s,border-color .35s,transform .35s var(--ease-out); }
+.walk-btn:hover{ background:var(--bone); color:#05070a; border-color:var(--bone); transform:translateY(-2px); }
+.walk-btn.primary{ border-color:rgba(255,90,60,.65); color:#ffb59d; }
+.walk-btn.primary:hover{ background:var(--vermilion); border-color:var(--vermilion); color:#fff; }
+.walk-btn:focus-visible{ outline:2px solid var(--ember); outline-offset:3px; }
+.walk-compass{ position:absolute; left:50%; top:calc(var(--nav-h) + 28px); transform:translateX(-50%); width:170px; text-align:center; font-size:9px; letter-spacing:.28em; text-transform:uppercase; color:rgba(223,231,224,.78); text-shadow:0 2px 14px #000; opacity:0; visibility:hidden; transition:opacity .4s var(--ease-out), visibility 0s linear .4s; }
+body:not(.is-walking) .walk-compass{ opacity:0 !important; visibility:hidden !important; }
+.walk-compass .arrow{ display:block; font-size:16px; line-height:1; color:#ffb03a; margin-top:5px; transition:transform .12s linear; }
+@media (max-width:820px){ .walk-compass{ display:none; } .walk-end-card{ padding:26px 18px 22px; } }
+
+
 </style>
 <!-- The interlude's court is a second, independent scene. This page's temple
      runs on the old global build; the diorama loads the module build beside
@@ -1086,7 +1113,15 @@ body.is-walking .walk-enter{ display:none; }
 <!-- walk mode UI: first-person night walk (game layer) -->
 <div class="walk-ui" id="walk-ui" aria-hidden="true">
   <div class="walk-dot"></div>
-  <div class="walk-count">Embers gathered<b><em id="walk-n">0</em> / 7</b><span id="walk-dist" style="display:block;margin-top:4px;font-size:9px;letter-spacing:.2em;color:var(--muted)"></span></div>
+  <div class="walk-count">Embers gathered<b><em id="walk-n">0</em> / 7</b><span class="walk-bar"><i id="walk-bar"></i></span><span class="walk-label" id="walk-label">The court is unlit</span><span id="walk-dist" style="display:block;margin-top:4px;font-size:9px;letter-spacing:.2em;color:var(--muted)"></span></div>
+  <div class="walk-compass" id="walk-compass">To the sentinel<span class="arrow" id="walk-arrow">↑</span></div>
+  <div class="walk-end" id="walk-end" aria-hidden="true"><div class="walk-end-card">
+    <div class="eyebrow">The gate opens</div>
+    <h2>The sentinel<br><em>bows</em></h2>
+    <p>Every ember lit. Every step taken quietly, in the dark, without a word. The court remembers — and so does he.</p>
+    <div class="walk-stats"><div><b>7 / 7</b><span>Embers</span></div><div><b id="walk-time">0:00</b><span>Night walk</span></div><div><b id="walk-sight">quiet</b><span>Seen by him</span></div></div>
+    <div class="walk-actions"><button class="walk-btn primary" id="walk-again">Walk it again</button><button class="walk-btn" id="walk-return">Return to the film</button></div>
+  </div></div>
   <div class="walk-toast" id="walk-toast"><span id="walk-toast-tx"></span><small id="walk-toast-sub"></small></div>
   <div class="walk-hint" id="walk-hint"><span id="walk-hint-tx">Gather the <b>7 embers</b>, then reach the sentinel at the gate.</span>
     <span class="keys">W A S D move · SHIFT hurry · E kindle · ESC step back</span></div>
@@ -5158,6 +5193,8 @@ else addEventListener('DOMContentLoaded', boot);
     jumpY: 0, vy: 0, coyote: 0, jumpBuf: 0,
     landDip: 0, trauma: 0, shakeT: 0, hitStopUntil: 0,
     keys: {}, embers: [], sentinel: null, gateRing: null, gateLight: null, staffOrb: null,
+    beacon: null, beaconLight: null, guideMotes: [],
+    runStart: 0, runT: 0, savedRunT: 0, seenPeak: 0, gateOpenAt: 0, winT: 0, endTimer: 0, ended: false, endShown: false,
     burstMesh: null, burstPool: [],
     joy: { x: 0, y: 0, id: -1, sx: 0, sy: 0 }, look: { id: -1, lx: 0, ly: 0 },
     /* sentinel brain */
@@ -5166,7 +5203,7 @@ else addEventListener('DOMContentLoaded', boot);
   };
   var els = {};
   function cacheEls() {
-    ['walk-ui','walk-n','walk-toast','walk-toast-tx','walk-toast-sub','walk-hint-tx','walk-enter','walk-enter-hero','walk-dist'].forEach(function (id) { els[id] = document.getElementById(id); });
+    ['walk-ui','walk-n','walk-toast','walk-toast-tx','walk-toast-sub','walk-hint-tx','walk-enter','walk-enter-hero','walk-dist','walk-bar','walk-label','walk-compass','walk-arrow','walk-end','walk-time','walk-sight','walk-again','walk-return'].forEach(function (id) { els[id] = document.getElementById(id); });
     var ui = els['walk-ui'];
     if (ui && !document.getElementById('walk-aware')) {
       var a = document.createElement('div'); a.id = 'walk-aware';
@@ -5194,11 +5231,29 @@ else addEventListener('DOMContentLoaded', boot);
     clearTimeout(toast._h);
     toast._h = setTimeout(function () { els['walk-toast'].classList.remove('on'); }, ms || 2800);
   }
+  function applyHitStop(ms) {
+    G.hitStopUntil = Math.max(G.hitStopUntil, performance.now() + ms);
+  }
+  var PHASES = ['The court is unlit','A first ember wakes','The lanterns answer','The shadows retreat','Half the court is lit','Embers gather strength','One flame remains','The gate is open'];
+  function hudProgress() {
+    if (els['walk-n']) els['walk-n'].textContent = G.got;
+    if (els['walk-bar']) els['walk-bar'].style.width = (100 * G.got / G.total) + '%';
+    if (els['walk-label']) els['walk-label'].textContent = G.won ? 'The sentinel bows' : PHASES[Math.min(PHASES.length - 1, G.got)];
+    if (G.won && els['walk-dist']) els['walk-dist'].textContent = '';
+    var c = els['walk-compass'];
+    if (c) {
+      var show = G.got >= G.total && !G.won;
+      c.style.opacity = show ? '1' : '0';
+      c.style.visibility = show ? 'visible' : 'hidden';
+    }
+  }
+  function fmtTime(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); }
   function save() {
     try {
       var gotIdx = [];
       G.embers.forEach(function (s, i) { if (s.userData.got) gotIdx.push(i); });
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ got: gotIdx, won: G.won }));
+      var clock = (performance.now() - (G.runStart || performance.now())) / 1000;
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ got: gotIdx, won: G.won, seenPeak: G.seenPeak, runT: G.won ? G.runT : clock }));
     } catch (e) {}
   }
   function loadSave() {
@@ -5262,14 +5317,41 @@ else addEventListener('DOMContentLoaded', boot);
     orb.position.set(0.55, 2.45, 0.1); orb.scale.setScalar(0.5); gate.add(orb); G.staffOrb = orb;
     var gl2 = new THREE.PointLight(0xff5a24, 0, 12, 2); gl2.position.y = 2.0; gate.add(gl2); G.gateLight = gl2;
     G.sentinel = gate; K.scene.add(gate);
+    /* sky beacon: a vertical vermilion pillar that wakes at 7/7 so the
+       climax is readable from anywhere in the court (guidance by light). */
+    var beamMat = new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.15, 46, 20, 1, true), beamMat);
+    beam.position.set(0, 7 + 23, -34.5); K.scene.add(beam); G.beacon = beam;
+    var bl = new THREE.PointLight(0xff6a3a, 0, 26, 1.6); bl.position.set(0, 9.2, -34.5); K.scene.add(bl); G.beaconLight = bl;
+    var moteMat = new THREE.SpriteMaterial({ map: tex, color: 0xffc26e, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.0 });
+    for (var mi = 0; mi < 22; mi++) {
+      var ms = new THREE.Sprite(moteMat.clone());
+      ms.scale.setScalar(0.14 + (mi % 3) * 0.035);
+      ms.userData = { u: mi / 22 };
+      K.scene.add(ms); G.guideMotes.push(ms);
+    }
     /* restore saved progress */
     var sv = loadSave();
     if (sv && sv.got) sv.got.forEach(function (idx) {
       var s = G.embers[idx];
       if (s) { s.userData.got = true; s.userData.grp.visible = false; G.got++; }
     });
-    if (els['walk-n']) els['walk-n'].textContent = G.got;
-    if (sv && sv.won) { G.won = true; }
+    if (sv) {
+      G.seenPeak = sv.seenPeak || 0;
+      G.savedRunT = (!sv.won && sv.runT) ? sv.runT : 0;
+    }
+    if (sv && sv.won) {
+      G.won = true; G.ended = true; G.runT = sv.runT || 0;
+      G.winT = performance.now() - 5000;
+      gate.rotation.x = 0.5;
+    }
+    if (G.got >= G.total && !G.won) {
+      G.ended = false;
+      if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'Follow the <b>beacon</b> to the sentinel at the top of the stairs.';
+    } else if (G.won && els['walk-hint-tx']) {
+      els['walk-hint-tx'].innerHTML = 'The way is lit.';
+    }
+    hudProgress();
     G.booted = true;
     return true;
   }
@@ -5295,11 +5377,14 @@ else addEventListener('DOMContentLoaded', boot);
     if (!tryBoot()) { toast('The temple is still waking…', 'try again in a moment'); return; }
     if (!G.booted && !buildWorld()) { toast('The temple is still waking…', 'try again in a moment'); return; }
     audioInit();
-    G.active = true; G.lockWanted = true; G.acc = 0;
+    G.active = true; G.lockWanted = true; G.acc = 0; G.endShown = false;
+    if (!G.won && !G.runStart) { G.runStart = performance.now() - (G.savedRunT || 0) * 1000; }
+    var ec = els['walk-end']; if (ec) { ec.classList.remove('on'); ec.setAttribute('aria-hidden','true'); }
+    hudProgress();
     K.RIG.walk = true;
     document.body.classList.add('is-walking');
     document.body.classList.remove('is-locked');
-    if (els['walk-ui']) els['walk-ui'].classList.add('onprompt');
+    if (els['walk-ui']) { els['walk-ui'].classList.add('onprompt'); els['walk-ui'].setAttribute('aria-hidden', 'false'); }
     if (!G.won) toast(G.got > 0 ? 'Welcome back, walker · <b>' + G.got + ' / ' + G.total + '</b> embers lit' : 'Gather the <b>7 embers</b> along the lanterns', 'then climb to the sentinel at the gate');
     var cv = document.querySelector('#gl');
     if (cv && cv.requestPointerLock && matchMedia('(hover:hover)').matches) { try { cv.requestPointerLock(); } catch (e) {} }
@@ -5307,14 +5392,16 @@ else addEventListener('DOMContentLoaded', boot);
   }
   function exit() {
     if (!G.active) return;
-    G.active = false; G.lockWanted = false;
+    clearTimeout(G.endTimer); G.endTimer = 0;
+    G.active = false; G.lockWanted = false; G.endShown = false; G.keys = {};
+    var ec = els['walk-end']; if (ec) { ec.classList.remove('on'); ec.setAttribute('aria-hidden','true'); }
     if (K && K.RIG) K.RIG.walk = false;
     document.body.classList.remove('is-walking');
-    if (els['walk-ui']) els['walk-ui'].classList.remove('onprompt');
+    if (els['walk-ui']) { els['walk-ui'].classList.remove('onprompt'); els['walk-ui'].setAttribute('aria-hidden', 'true'); }
     if (document.pointerLockElement) document.exitPointerLock();
   }
   document.addEventListener('pointerlockchange', function () {
-    if (G.active && G.lockWanted && !document.pointerLockElement && matchMedia('(hover:hover)').matches && !('ontouchstart' in window)) exit();
+    if (G.active && G.lockWanted && !G.endShown && !document.pointerLockElement && matchMedia('(hover:hover)').matches && !('ontouchstart' in window)) exit();
   });
 
   /* ================= input: named actions ================= */
@@ -5367,7 +5454,8 @@ else addEventListener('DOMContentLoaded', boot);
     var best = null, bd = 4.2;
     G.embers.forEach(function (s) {
       if (s.userData.got) return;
-      var d = G.pos.distanceTo(s.position);
+      var gp2 = s.userData.grp.position;
+      var d = Math.hypot(G.pos.x - gp2.x, G.pos.z - gp2.z);
       if (d < bd) { bd = d; best = s; }
     });
     if (best) collect(best);
@@ -5380,11 +5468,15 @@ else addEventListener('DOMContentLoaded', boot);
     burst(wp.x, wp.y, wp.z, false);
     G.trauma = Math.min(1, G.trauma + 0.18);
     chime(G.got);
-    save();
+    save(); hudProgress();
     if (G.got >= G.total && !G.won) {
-      toast('All embers kindled', 'the gate is open — climb to the sentinel');
-      if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'Reach the <b>sentinel</b> at the top of the stairs.';
-      tone(440, 880, 0.4, 0.07);
+      G.gateOpenAt = performance.now();
+      applyHitStop(90);
+      G.trauma = Math.min(1, G.trauma + 0.32);
+      burst(0, 9.2, -34.5, true);
+      toast('All embers kindled', 'a beacon rises at the gate — climb to the sentinel', 4200);
+      if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'Follow the <b>beacon</b> to the sentinel at the top of the stairs.';
+      tone(440, 880, 0.55, 0.09); setTimeout(function () { bell(); }, 350);
     } else {
       toast('Ember kindled · <b>' + G.got + ' / ' + G.total + '</b>', '');
     }
@@ -5540,7 +5632,14 @@ else addEventListener('DOMContentLoaded', boot);
       if (dd < nearestD) { nearestD = dd; nearest = s; }
       if (!G.won && dd < 1.6 && Math.abs(G.eyeSm - (wp.y + 1.5)) < 2.2) collect(s);
     });
-    if (els['walk-dist'] && nearest && !G.won) els['walk-dist'].textContent = nearest ? Math.max(1, Math.round(nearestD)) + ' m' : '';
+    if (els['walk-dist'] && !G.won) {
+      if (G.got >= G.total) els['walk-dist'].textContent = Math.max(1, Math.round(Math.hypot(rx, rz + 34.5))) + ' m to the sentinel';
+      else els['walk-dist'].textContent = nearest ? Math.max(1, Math.round(nearestD)) + ' m' : '';
+    }
+    if (els['walk-arrow'] && G.got >= G.total && !G.won) {
+      var rel = Math.atan2(0 - rx, rz + 34.5) + G.yaw;
+      els['walk-arrow'].style.transform = 'rotate(' + (rel * 180 / Math.PI).toFixed(1) + 'deg)';
+    }
 
     /* bursts */
     if (G.burstMesh) {
@@ -5568,32 +5667,88 @@ else addEventListener('DOMContentLoaded', boot);
       G.sentinel.rotation.x = G.won ? Math.min(0.5, G.sentinel.rotation.x + simDt * 0.8) : Math.sin(t * 0.8) * 0.015 + S.aware * 0.05;
       if (G.staffOrb) G.staffOrb.material.opacity = 0.55 + S.aware * 0.45 + (G.won ? 0.3 : 0);
       var open = G.got >= G.total;
-      G.gateRing.material.opacity += ((open ? 0.85 : 0.0) - G.gateRing.material.opacity) * Math.min(1, simDt * 3);
+      if (!G.won) G.seenPeak = Math.max(G.seenPeak, S.aware);
+      G.gateRing.material.opacity += ((open && !G.won ? 0.85 : 0.0) - G.gateRing.material.opacity) * Math.min(1, simDt * 3);
       G.gateRing.rotation.z += simDt * (open ? 0.7 : 0.08);
-      /* win shockwave */
+      /* beacon + guide motes: guidance by light, only once the gate is open */
+      if (G.beacon) {
+        var bOpen = open && !G.won;
+        var bt = bOpen ? Math.min(1, G.gateRing.material.opacity / 0.85) : 0;
+        G.beacon.material.opacity = bt * (REDUCE ? 0.18 : (0.16 + 0.05 * Math.sin(t * 2.1)));
+        if (!REDUCE) G.beacon.rotation.y += simDt * 0.25;
+        G.beaconLight.intensity = bt * (REDUCE ? 3.2 : (3.2 + Math.sin(t * 3) * 0.9));
+        for (var gi = 0; gi < G.guideMotes.length; gi++) {
+          var gm = G.guideMotes[gi];
+          var gu = REDUCE ? gm.userData.u : (gm.userData.u + (now * 0.000045)) % 1;
+          var gz = 12 - gu * 46.5;
+          var gy2 = groundY(gz);
+          var gx2 = REDUCE ? 0 : Math.sin(gu * 19 + gi) * 0.55;
+          var gyOff = REDUCE ? 1.25 : (1.25 + Math.sin(gu * 30 + gi * 1.7) * 0.18);
+          gm.position.set(gx2, gy2 + gyOff, gz);
+          gm.material.opacity = bOpen ? bt * 0.85 : 0;
+        }
+      }
+      /* win shockwave + slow ring reset */
       if (G.won) {
-        var wt = Math.min(1, (now - (G.winT || now)) / 1400);
+        var wt = Math.min(1, (now - (G.winT || now)) / 1600);
         var rs = 1 + wt * 5;
         G.gateRing.scale.set(rs, rs, 1);
-        G.gateRing.material.opacity = 0.85 * (1 - wt);
+        G.gateRing.material.opacity = Math.max(0, 0.85 * (1 - wt));
+        if (wt >= 1 && G.gateRing.scale.x !== 1) { G.gateRing.scale.set(1, 1, 1); }
       }
-      G.gateLight.intensity = open ? 2.4 + Math.sin(t * 3) * 0.5 + S.aware * 1.2 : S.aware * 1.4;
+      G.gateLight.intensity = open && !G.won ? 2.4 + Math.sin(t * 3) * 0.5 + S.aware * 1.2 : S.aware * 1.4;
       var aw = document.getElementById('walk-aware');
       if (aw) aw.style.color = 'rgba(255,90,60,' + (S.aware * 0.95).toFixed(2) + ')';
       if (open && !G.won) {
         var gd = Math.hypot(rx, rz + 34.5);
         if (gd < 2.4) {
           G.won = true; G.winT = now;
-          G.hitStopUntil = now + 130;
+          applyHitStop(130);
           G.trauma = Math.min(1, G.trauma + 0.45);
           burst(0, 9.2, -34.5, true);
-          bell(); save();
-          toast('The sentinel bows.', 'every ember lit · your work stands · ESC to return to the film');
-          if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'The way is lit. <b>ESC</b> returns you to the walk of the film.';
+          bell();
+          G.runT = (now - (G.runStart || now)) / 1000;
+          G.ended = true; save(); hudProgress();
+          toast('The sentinel bows.', 'every ember lit · your work stands', 3600);
+          if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'The way is lit.';
+          clearTimeout(G.endTimer);
+          G.endTimer = setTimeout(function () {
+            var e2 = els['walk-end'];
+            if (e2 && G.active && G.won) {
+              if (els['walk-time']) els['walk-time'].textContent = fmtTime(G.runT);
+              if (els['walk-sight']) els['walk-sight'].textContent = G.seenPeak < 0.35 ? 'quiet' : (G.seenPeak < 0.65 ? 'he sensed you' : 'he saw you');
+              e2.classList.add('on'); e2.setAttribute('aria-hidden','false'); G.endShown = true;
+              G.lockWanted = false;
+              if (document.pointerLockElement) document.exitPointerLock();
+              if (els['walk-again']) els['walk-again'].focus({ preventScroll: true });
+            }
+          }, 1500);
         }
       }
     }
   };
+
+  function resetRun() {
+    clearTimeout(G.endTimer); G.endTimer = 0;
+    G.got = 0; G.won = false; G.ended = false; G.endShown = false; G.seenPeak = 0; G.gateOpenAt = 0; G.winT = 0; G.savedRunT = 0;
+    G.hitStopUntil = 0; G.trauma = 0; G.landDip = 0; G.acc = 0; G.coyote = 0; G.jumpBuf = 0; G.keys = {};
+    G.bobPh = 0; G.lastStepSin = 0; G.eyeSm = 1.65; G.fovSm = 62; G.lockWanted = true;
+    G.sen.state = 'still'; G.sen.aware = 0; G.sen.yaw = Math.PI; G.sen.minT = 0; G.sen.perceiveT = 0;
+    if (G.sentinel) G.sentinel.rotation.set(0, Math.PI, 0);
+    G.pos.set(0, 0, 13.6); G.prev.copy(G.pos); G.vel.set(0, 0, 0); G.yaw = G.tYaw = 0; G.pitch = G.tPitch = 0.16; G.jumpY = 0; G.vy = 0;
+    G.embers.forEach(function (s) { s.userData.got = false; s.userData.grp.visible = true; });
+    if (G.gateRing) { G.gateRing.scale.set(1, 1, 1); G.gateRing.material.opacity = 0; }
+    if (G.beacon) { G.beacon.material.opacity = 0; G.beaconLight.intensity = 0; }
+    for (var mi = 0; mi < G.guideMotes.length; mi++) G.guideMotes[mi].material.opacity = 0;
+    if (els['walk-dist']) els['walk-dist'].textContent = '';
+    if (els['walk-end']) { els['walk-end'].classList.remove('on'); els['walk-end'].setAttribute('aria-hidden','true'); }
+    if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'Gather the <b>7 embers</b>, then reach the sentinel at the gate.';
+    G.runStart = performance.now(); G.runT = 0;
+    hudProgress(); save();
+    toast('A new night begins', '7 embers wait in the dark');
+    var cv = document.querySelector('#gl');
+    if (cv && cv.requestPointerLock && matchMedia('(hover:hover)').matches) { try { cv.requestPointerLock(); } catch (e) {} }
+  }
 
   /* ================= wire entry ================= */
   function wire() {
@@ -5603,6 +5758,9 @@ else addEventListener('DOMContentLoaded', boot);
     var b1 = els['walk-enter'], b2 = els['walk-enter-hero'];
     if (b1) b1.addEventListener('click', enter);
     if (b2) b2.addEventListener('click', enter);
+    var ag = els['walk-again'], rt2 = els['walk-return'];
+    if (ag) ag.addEventListener('click', resetRun);
+    if (rt2) rt2.addEventListener('click', function () { exit(); });
     addEventListener('scroll', function () {
       var near = (window.scrollY || 0) < innerHeight * 0.7;
       if (els['walk-ui']) els['walk-ui'].classList.toggle('onprompt', near && !G.active);
