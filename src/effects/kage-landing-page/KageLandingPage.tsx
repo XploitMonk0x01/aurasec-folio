@@ -44,7 +44,7 @@ export function KageLandingPage({
 
   return (
     <LandingPageFrame
-      title="Kage — Where stillness reveals the unseen"
+      title="Portfolio — Chandan Semwal"
       sourceUrl={sourceUrl}
       customization={customization}
       className={className}

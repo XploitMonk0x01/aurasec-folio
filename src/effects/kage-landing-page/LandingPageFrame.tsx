@@ -21,7 +21,7 @@ export interface LandingPageFrameProps {
 }
 
 export function LandingPageFrame({
-  title = 'Kage — Where stillness reveals the unseen',
+  title = 'Portfolio — Chandan Semwal',
   sourceUrl,
   customization,
   className = '',
