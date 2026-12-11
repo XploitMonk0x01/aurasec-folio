@@ -44,7 +44,7 @@ export function KageLandingPage({
 
   return (
     <LandingPageFrame
-      title="Portfolio — Chandan Semwal"
+      title="Portfolio"
       sourceUrl={sourceUrl}
       customization={customization}
       className={className}

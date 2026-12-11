@@ -21,7 +21,7 @@ export interface LandingPageFrameProps {
 }
 
 export function LandingPageFrame({
-  title = 'Portfolio — Chandan Semwal',
+  title = 'Portfolio',
   sourceUrl,
   customization,
   className = '',
