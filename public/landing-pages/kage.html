@@ -285,22 +285,22 @@ h1,h2,h3{ font-weight:400; margin:0; letter-spacing:-.005em; }
 .card:nth-child(1) .card-fr{
   background:
     linear-gradient(180deg,rgba(3,6,9,.04) 36%,rgba(3,6,9,.72) 100%),
-    url('secret-pathways-assets/generated-hf/card-xploitverse.png') center / cover no-repeat;
+    url('secret-pathways-assets/generated-hf/card-xploitverse.webp') center / cover no-repeat;
 }
 .card:nth-child(2) .card-fr{
   background:
     linear-gradient(180deg,rgba(3,6,9,.06) 36%,rgba(3,6,9,.74) 100%),
-    url('secret-pathways-assets/generated-hf/card-crimegpt.png') center / cover no-repeat;
+    url('secret-pathways-assets/generated-hf/card-crimegpt.webp') center / cover no-repeat;
 }
 .card:nth-child(3) .card-fr{
   background:
     linear-gradient(180deg,rgba(3,6,9,.05) 36%,rgba(3,6,9,.74) 100%),
-    url('secret-pathways-assets/generated-hf/card-railroute.png') center / cover no-repeat;
+    url('secret-pathways-assets/generated-hf/card-railroute.webp') center / cover no-repeat;
 }
 .card:nth-child(4) .card-fr{
   background:
     linear-gradient(180deg,rgba(3,6,9,.05) 36%,rgba(3,6,9,.74) 100%),
-    url('secret-pathways-assets/generated-hf/card-osintprober.png') center / cover no-repeat;
+    url('secret-pathways-assets/generated-hf/card-osintprober.webp') center / cover no-repeat;
 }
 .card-fr::after{ content:''; position:absolute; inset:0;
   background:linear-gradient(transparent 46%, rgba(4,6,9,.80)); pointer-events:none; }
@@ -914,7 +914,7 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
   box-shadow:0 0 10px var(--vermilion); flex:0 0 auto; }
 
 .watch-stage{ position:relative; margin:0; aspect-ratio:1/1.02;
-  background:url('secret-pathways-assets/generated-hf/sentinel-court.png') center / cover no-repeat;
+  background:url('secret-pathways-assets/generated-hf/sentinel-court.webp') center / cover no-repeat;
   background:radial-gradient(72% 62% at 50% 44%, rgba(24,32,44,.5), rgba(5,7,10,0) 74%); }
 /* the court dissolves into the page instead of ending on a rectangle edge */
 .watch-stage::after{ content:''; position:absolute; inset:0; pointer-events:none;
@@ -937,6 +937,36 @@ body[data-layout-footer="b"] .foot-base span:last-child{ text-align:right; }
   padding-top:12px; border-top:1px solid var(--line-soft);
   font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
 .watch-stage figcaption .jp{ letter-spacing:.24em; color:var(--bone-dim); }
+
+/* ============================================================= gate encounter
+   The interlude, recut as a living chapter break: full-bleed sentinel
+   court, the 3D sentinel ambient behind drifting fog/embers (canvas
+   particles), three lines of story, and one door into Walk the Night —
+   the same gate the game ends at. The diorama loop still runs underneath;
+   this layer is atmosphere + invitation, not a second UI. */
+.gate{ position:relative; min-height:100svh; display:flex; align-items:flex-end; padding:0; }
+.gate::before{ content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg, rgba(5,7,10,.55), transparent 34%, transparent 55%, rgba(5,7,10,.88) 92%); }
+.gate .watch-stage{ position:absolute; inset:0; aspect-ratio:auto; margin:0;
+  background:url('secret-pathways-assets/generated-hf/sentinel-court.webp') center / cover no-repeat; }
+.gate .watch-stage::after{ content:''; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(90% 70% at 50% 55%, transparent 40%, rgba(4,6,9,.55)); }
+.gate-fog{ position:absolute; inset:auto 0 0 0; height:46%; pointer-events:none; overflow:hidden; }
+.gate-fog canvas{ width:100%; height:100%; display:block; }
+.gate-in{ position:relative; z-index:3; width:min(720px,92vw); margin:0 auto; text-align:center;
+  padding:0 var(--pad) clamp(64px,10vh,120px); }
+.gate-in .eyebrow{ margin-bottom:22px; }
+.gate-in h2{ font-size:clamp(30px,4.6vw,64px); line-height:1.04; letter-spacing:-.02em; text-transform:uppercase; }
+.gate-in h2 em{ font-style:normal; color:var(--ember); }
+.gate-in p{ max-width:52ch; margin:22px auto 0; }
+.gate-meta{ display:flex; justify-content:center; gap:clamp(22px,3.4vw,44px); margin-top:30px;
+  border-top:1px solid rgba(223,231,224,.14); padding-top:18px; }
+.gate-meta div b{ display:block; font-size:clamp(17px,1.6vw,22px); font-weight:300; color:var(--bone); font-variant-numeric:tabular-nums; }
+.gate-meta div span{ font-size:8.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); }
+.gate-cta{ margin-top:34px; pointer-events:auto; }
+@media (max-width:820px){ .gate-meta{ flex-wrap:wrap; } }
+@media (prefers-reduced-motion:reduce){ .gate-fog{ display:none; } }
+
 @media (max-width:1080px){
   .watch-grid{ grid-template-columns:1fr; gap:clamp(24px,5vw,40px); }
   .watch-stage{ max-width:520px; width:100%; }
@@ -973,6 +1003,19 @@ body.is-walking .walk-ui{ opacity:1; visibility:visible; transition:opacity .6s 
 .walk-cta{ pointer-events:auto; }
 body.is-walking .nav, body.is-walking .rail, body.is-walking .cur-dot{ opacity:0 !important; pointer-events:none !important; }
 body.is-walking{ overflow:hidden; }
+/* pure game view: hide every page/film text layer while playing */
+body.is-walking .page,
+body.is-walking #fg-sky,
+body.is-walking .hero-top,
+body.is-walking .hero-foot,
+body.is-walking .hero-side,
+body.is-walking .peek,
+body.is-walking .word-fb,
+body.is-walking .walk-cta{ opacity:0 !important; visibility:hidden !important; pointer-events:none !important; }
+body:not(.is-walking) .page,
+body:not(.is-walking) #fg-sky{ transition:opacity .45s var(--ease-out), visibility 0s linear .45s; }
+body.is-walking .page,
+body.is-walking #fg-sky{ transition:opacity .25s var(--ease-out); }
 .walk-enter{ position:absolute; left:50%; bottom:9%; transform:translateX(-50%); pointer-events:auto;
   cursor:pointer; font-size:11px; font-weight:500; letter-spacing:.28em; text-transform:uppercase; color:var(--bone);
   border:1px solid rgba(223,231,224,.35); border-radius:100px; padding:16px 30px;
@@ -1043,7 +1086,7 @@ body.is-walking .walk-enter{ display:none; }
 <!-- walk mode UI: first-person night walk (game layer) -->
 <div class="walk-ui" id="walk-ui" aria-hidden="true">
   <div class="walk-dot"></div>
-  <div class="walk-count">Embers gathered<b><em id="walk-n">0</em> / 7</b></div>
+  <div class="walk-count">Embers gathered<b><em id="walk-n">0</em> / 7</b><span id="walk-dist" style="display:block;margin-top:4px;font-size:9px;letter-spacing:.2em;color:var(--muted)"></span></div>
   <div class="walk-toast" id="walk-toast"><span id="walk-toast-tx"></span><small id="walk-toast-sub"></small></div>
   <div class="walk-hint" id="walk-hint"><span id="walk-hint-tx">Gather the <b>7 embers</b>, then reach the sentinel at the gate.</span>
     <span class="keys">W A S D move · SHIFT hurry · E kindle · ESC step back</span></div>
@@ -1269,33 +1312,27 @@ body.is-walking .walk-enter{ display:none; }
 </section>
 
 <!-- ============================================================ chapter IV: the night watch -->
-<section class="sec watch" id="watch" data-cam="4">
-  <div class="sec-head" data-rv="fade">
-    <span class="k"><b>番</b> — Interlude</span><span class="rule"></span><span class="k jp">夜番</span>
-  </div>
-  <div class="watch-grid">
-    <div class="watch-copy">
-      <h2 class="display h-sec" data-rv="up">A scene is not a game until someone is standing guard.</h2>
-      <div class="watch-story">
-        <p class="lead" data-rv="up">Past midnight the temple keeps one figure on the steps. He does not chase, shoot or speak: he watches one lantern, and decides what belongs in the courtyard. That is the whole discipline of this portfolio, pointed at play instead of defence — and the first painted frame of a small stealth game I keep sketching between CTF boxes.</p>
-        <p class="body" data-rv="up">Built the same way as everything else here, only with a camera to move through it: geometry authored by hand in a script, one PBR material set, a single shadow-casting moon and a vermilion rim light, and an idle clip baked into a glTF that weighs under 20 KB. The loop stops the moment the chapter leaves the screen. Game development, like forensics, is mostly knowing what to leave out.</p>
-      </div>
-      <div class="watch-meta" data-rv="fade">
-        <div><b>126</b><span>Triangles</span></div>
-        <div><b>11</b><span>Primitives</span></div>
-        <div><b>1</b><span>Idle clip</span></div>
-        <div><b>0</b><span>Textures</span></div>
-      </div>
-      <p class="watch-hint" data-rv="fade"><i></i>Drag to walk around the court. Tap the lantern to put it out.</p>
+<!-- ============================================================ the gate encounter -->
+<section class="sec gate" id="watch" data-cam="4">
+  <figure class="watch-stage" data-rv="fade" data-state="loading" aria-hidden="true">
+    <canvas id="watch-gl"></canvas>
+    <span class="watch-load">The sentinel takes his post…</span>
+  </figure>
+  <div class="gate-fog" aria-hidden="true"><canvas id="gate-fog"></canvas></div>
+  <div class="gate-in">
+    <div class="eyebrow" data-rv="fade"><b style="color:var(--vermilion)">番</b>&nbsp;&nbsp;The Gate Encounter</div>
+    <h2 class="display" data-rv="up">Past midnight,<br><em>one figure keeps the gate.</em></h2>
+    <p class="body-lg" data-rv="up">He does not chase, fight, or speak. He tends one lantern and decides what belongs in the courtyard — patient, exact, unseen until it matters. That patience is the whole discipline of this work.</p>
+    <div class="gate-meta" data-rv="fade">
+      <div><b>7</b><span>Embers to kindle</span></div>
+      <div><b>1</b><span>Sentinel to meet</span></div>
+      <div><b>0</b><span>Words spoken</span></div>
     </div>
-    <figure class="watch-stage" data-rv="fade" data-state="loading">
-      <canvas id="watch-gl" aria-hidden="true"></canvas>
-      <span class="watch-load" aria-hidden="true">Summoning the sentinel</span>
-      <figcaption>
-        <span>Sentinel — GLB · PBR · one idle clip</span>
-        <span class="jp">番人</span>
-      </figcaption>
-    </figure>
+    <button class="cta gate-cta" id="gate-enter" data-rv="fade" data-cursor>
+      <i></i><span>Walk to the gate</span>
+      <svg viewBox="0 0 14 14" fill="none" width="13" height="13"><path d="M3 11 11 3M5 3h6v6" stroke="#dfe7e0" stroke-width="1.3"/></svg>
+    </button>
+    <p class="watch-hint" data-rv="fade" style="justify-content:center"><i></i>Inside the game: approach softly. He notices sprinting.</p>
   </div>
 </section>
 
@@ -5016,13 +5053,18 @@ else addEventListener('DOMContentLoaded', boot);
 <!-- the night-watch court: one canvas, one GLB, its own render loop -->
 <script type="module" src="watch/scene.js"></script>
 <script>
-/* ================= WALK THE NIGHT (playable game layer) =================
-   First-person walk inside the temple court: WASD + mouse-look (pointer
-   lock), spring-damped movement, head-bob, trauma shake, 7 embers to
-   gather, then reach the sentinel at the top of the stairs.
-   Actions by intent: move / look / sprint / interact.
-   The film rig keeps the camera until the player takes it (RIG.walk);
-   Esc or pointer-unlock hands it straight back. */
+/* ================= WALK THE NIGHT v2 (playable game layer) =================
+   First-person walk in the temple court.
+   - Physics: fixed 120 Hz step + render interpolation (frame-rate proof),
+     spring-damped character, circle collisions, stair-step ground.
+   - Feel: jump with coyote time + input buffer, sprint FOV kick, landing
+     dip spring, head-bob footsteps, trauma shake (small/medium tiers).
+   - Sentinel AI: layered FSM (perceive -> decide -> steer -> animate).
+     Awareness fills by distance / noise (sprinting is loud), decays when
+     unseen. He turns to watch you; kindle all 7 embers and he bows.
+   - Audio: tiny WebAudio buses (ambience wind loop, varied footsteps,
+     pentatonic collect chimes that rise with progress, win bell).
+   - Progress persists in localStorage. M mutes. Esc hands camera back. */
 (function () {
   'use strict';
   var REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5032,21 +5074,72 @@ else addEventListener('DOMContentLoaded', boot);
     if (!k || !k.scene || !k.RIG || k.fallback) return false;
     K = k; return true;
   }
+  var SAVE_KEY = 'kage-walk-v2';
 
-  /* ---------- tiny synth feedback (no audio assets needed) ---------- */
-  var AC = null;
-  function blip(f0, f1, dur, gain) {
+  /* ================= audio (buses: master -> sfx / ambience) ================= */
+  var AU = null;
+  function audioInit() {
+    if (AU) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
     try {
-      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-      var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-      g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
-    } catch (e) { /* silent */ }
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+      var sfx = ctx.createGain(); sfx.gain.value = 0.9; sfx.connect(master);
+      var amb = ctx.createGain(); amb.gain.value = 0.5; amb.connect(master);
+      /* wind loop: filtered noise, gain wandering on a slow LFO */
+      var len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0), last = 0;
+      for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; last = last * 0.97 + w * 0.03; d[i] = last * 3.2; }
+      var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+      var wg = ctx.createGain(); wg.gain.value = 0.16;
+      src.connect(lp); lp.connect(wg); wg.connect(amb); src.start();
+      var lfo = ctx.createOscillator(), lg = ctx.createGain();
+      lfo.frequency.value = 0.07; lg.gain.value = 0.07; lfo.connect(lg); lg.connect(wg.gain); lfo.start();
+      AU = { ctx: ctx, master: master, sfx: sfx, amb: amb, noiseBuf: buf, muted: false };
+    } catch (e) { AU = null; }
+  }
+  function tone(f0, f1, dur, vol, type) {
+    if (!AU || AU.muted) return;
+    var t = AU.ctx.currentTime, o = AU.ctx.createOscillator(), g = AU.ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AU.sfx); o.start(t); o.stop(t + dur + 0.03);
+  }
+  function thud(vol, freq) {
+    if (!AU || AU.muted) return;
+    var t = AU.ctx.currentTime, s = AU.ctx.createBufferSource(); s.buffer = AU.noiseBuf;
+    s.playbackRate.value = 0.5 + Math.random() * 0.15;
+    var f = AU.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq || 300;
+    var g = AU.ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    s.connect(f); f.connect(g); g.connect(AU.sfx); s.start(t, Math.random()); s.stop(t + 0.15);
+  }
+  function footstep(sprint) {
+    if (!AU || AU.muted) return;
+    var t = AU.ctx.currentTime, s = AU.ctx.createBufferSource(); s.buffer = AU.noiseBuf;
+    s.playbackRate.value = (0.7 + Math.random() * 0.3) * (sprint ? 1.25 : 1);
+    var f = AU.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500 + Math.random() * 350; f.Q.value = 1.2;
+    var g = AU.ctx.createGain();
+    var v = (sprint ? 0.10 : 0.055) * (0.85 + Math.random() * 0.3);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    s.connect(f); f.connect(g); g.connect(AU.sfx); s.start(t, Math.random()); s.stop(t + 0.11);
+  }
+  var SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+  function chime(n) {
+    var f = SCALE[Math.min(SCALE.length - 1, Math.max(0, n - 1))];
+    tone(f, f, 0.5, 0.10); tone(f * 2, f * 2, 0.28, 0.035);
+  }
+  function bell() {
+    if (!AU || AU.muted) return;
+    [1, 2.02, 2.74, 3.76].forEach(function (m, i) { tone(392 * m, 392 * m * 0.995, 1.6 - i * 0.3, 0.09 / (i + 1)); });
+  }
+  function setMuted(m) {
+    if (!AU) return;
+    AU.muted = m;
+    AU.master.gain.setTargetAtTime(m ? 0 : 0.9, AU.ctx.currentTime, 0.05);
   }
 
-  /* ---------- glow sprite texture (self-contained) ---------- */
+  /* ================= glow texture ================= */
   function glowTex(THREE) {
     var S = 128, c = document.createElement('canvas'); c.width = c.height = S;
     var x = c.getContext('2d'), g = x.createRadialGradient(S/2, S/2, 0, S/2, S/2, S/2);
@@ -5056,21 +5149,38 @@ else addEventListener('DOMContentLoaded', boot);
     return new THREE.CanvasTexture(c);
   }
 
-  /* ---------- game state ---------- */
+  /* ================= state ================= */
   var G = {
     active: false, won: false, got: 0, total: 7,
-    pos: null, vel: null, yaw: 0, pitch: 0.16,
-    bobPh: 0, trauma: 0, shakeT: 0, hitStopUntil: 0,
-    keys: {}, embers: [], sentinel: null, gateRing: null, gateLight: null,
+    pos: null, prev: null, vel: null, acc: 0, physT: 0,
+    yaw: 0, pitch: 0.16, tYaw: 0, tPitch: 0.16,
+    bobPh: 0, lastStepSin: 0, eyeSm: 0, fovSm: 62,
+    jumpY: 0, vy: 0, coyote: 0, jumpBuf: 0,
+    landDip: 0, trauma: 0, shakeT: 0, hitStopUntil: 0,
+    keys: {}, embers: [], sentinel: null, gateRing: null, gateLight: null, staffOrb: null,
     burstMesh: null, burstPool: [],
     joy: { x: 0, y: 0, id: -1, sx: 0, sy: 0 }, look: { id: -1, lx: 0, ly: 0 },
+    /* sentinel brain */
+    sen: { state: 'still', aware: 0, yaw: Math.PI, minT: 0, perceiveT: 0 },
     booted: false, lockWanted: false
   };
   var els = {};
   function cacheEls() {
-    ['walk-ui','walk-n','walk-toast','walk-toast-tx','walk-toast-sub','walk-hint-tx','walk-enter','walk-enter-hero'].forEach(function (id) { els[id] = document.getElementById(id); });
+    ['walk-ui','walk-n','walk-toast','walk-toast-tx','walk-toast-sub','walk-hint-tx','walk-enter','walk-enter-hero','walk-dist'].forEach(function (id) { els[id] = document.getElementById(id); });
+    var ui = els['walk-ui'];
+    if (ui && !document.getElementById('walk-aware')) {
+      var a = document.createElement('div'); a.id = 'walk-aware';
+      a.style.cssText = 'position:absolute;left:50%;top:64%;transform:translateX(-50%);font-size:9px;letter-spacing:.34em;text-transform:uppercase;color:rgba(255,90,60,0);text-shadow:0 2px 14px #000;transition:none;';
+      a.textContent = 'the sentinel watches you';
+      ui.appendChild(a);
+    }
+    if (ui && !document.getElementById('walk-jump') && 'ontouchstart' in window) {
+      var b = document.createElement('button'); b.id = 'walk-jump'; b.textContent = 'LEAP';
+      b.style.cssText = 'position:absolute;right:22px;bottom:96px;pointer-events:auto;font-size:10px;letter-spacing:.24em;color:#dfe7e0;background:rgba(5,7,10,.55);border:1px solid rgba(223,231,224,.35);border-radius:100px;padding:14px 20px;';
+      b.addEventListener('touchstart', function (e) { e.preventDefault(); G.jumpBuf = 0.12; }, { passive: false });
+      ui.appendChild(b);
+    }
   }
-
   function groundY(z) {
     if (z > -11) return 0;
     var t = Math.min(1, (-11 - z) / 22);
@@ -5084,49 +5194,82 @@ else addEventListener('DOMContentLoaded', boot);
     clearTimeout(toast._h);
     toast._h = setTimeout(function () { els['walk-toast'].classList.remove('on'); }, ms || 2800);
   }
+  function save() {
+    try {
+      var gotIdx = [];
+      G.embers.forEach(function (s, i) { if (s.userData.got) gotIdx.push(i); });
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ got: gotIdx, won: G.won }));
+    } catch (e) {}
+  }
+  function loadSave() {
+    try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
+  }
 
+  /* ================= world build ================= */
+  /* Level beats: teach (ember dead ahead) -> develop (lanterns L/R) ->
+     climb (stairs) -> rest vista (top) -> climax gate. Every ember is
+     reachable on foot; the gate needs all 7 (goal_reachable by design). */
+  var EMBER_SPOTS = [
+    [0, 9.0],        /* teach: straight ahead of spawn */
+    [-5.2, 1.0],     /* develop L */
+    [5.2, -2.0],     /* develop R */
+    [-3.2, -18.0],  /* climb L (on stairs) */
+    [3.2, -26.0],   /* climb R */
+    [-6.0, -6.0],   /* optional far corner (exploration reward) */
+    [0, -32.0]      /* vista rest, just before the sentinel */
+  ];
   function buildWorld() {
     var THREE = (K && K.THREE) || window.THREE;
     if (!THREE || !THREE.Vector3) return false;
     G.THREE = THREE;
-    G.pos = new THREE.Vector3(0, 1.65, 13.6);
+    G.pos = new THREE.Vector3(0, 0, 13.6);
+    G.prev = G.pos.clone();
     G.vel = new THREE.Vector3(0, 0, 0);
+    G.eyeSm = 1.65;
     var tex = glowTex(THREE);
-    var spots = [];
-    var L = (K.WORLD && K.WORLD.lanterns) || [];
-    L.forEach(function (g) { spots.push([g.position.x * 0.82, 1.7 * (g.scale.y || 1) + (g.position.y || 0), g.position.z]); });
-    var extra = [[0, 2.0, -33.2], [-3.5, 1.4, 6.0], [3.5, 1.4, 4.0], [0, 3.2, -11.5], [-5.5, 1.5, -20], [5.5, 5.2, -27]];
-    spots = spots.concat(extra).slice(0, G.total);
-    spots.forEach(function (p, i) {
+    EMBER_SPOTS.slice(0, G.total).forEach(function (p, i) {
+      var y = groundY(p[1]);
+      var grp = new THREE.Group(); grp.position.set(p[0], y, p[1]);
       var m = new THREE.SpriteMaterial({ map: tex, color: 0xffb03a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.95 });
-      var sp = new THREE.Sprite(m);
-      sp.position.set(p[0], p[1], p[2]); sp.scale.setScalar(0.55);
-      sp.userData = { baseY: p[1], ph: i * 1.7, got: false };
-      K.scene.add(sp); G.embers.push(sp);
+      var sp = new THREE.Sprite(m); sp.position.y = 1.5; sp.scale.setScalar(0.55); grp.add(sp);
+      var core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1),
+        new THREE.MeshStandardMaterial({ color: 0x201005, emissive: 0xff8a2a, emissiveIntensity: 2.2, roughness: 0.4 }));
+      core.position.y = 1.5; grp.add(core);
+      var pl = new THREE.PointLight(0xff8a3c, 1.1, 5.5, 2); pl.position.y = 1.5; grp.add(pl);
+      sp.userData = { baseY: 1.5, ph: i * 1.7, got: false, grp: grp, core: core, light: pl, sprite: sp };
+      grp.userData.ember = sp.userData;
+      K.scene.add(grp); G.embers.push(sp);
     });
     /* burst pool */
-    var BN = 90, bg = new THREE.BufferGeometry();
+    var BN = 110, bg = new THREE.BufferGeometry();
     bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BN * 3), 3));
     bg.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(BN), 1));
-    var bm = new THREE.PointsMaterial({ size: 0.09, map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffc26e, opacity: 1 });
+    var bm = new THREE.PointsMaterial({ size: 0.09, map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffc26e });
     var pts = new THREE.Points(bg, bm); pts.frustumCulled = false; pts.renderOrder = 8;
     K.scene.add(pts); G.burstMesh = pts; G.burstPool = [];
     for (var i = 0; i < BN; i++) G.burstPool.push({ life: 9, max: 1, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0 });
-    /* sentinel gate at the top of the stairs */
-    var gate = new THREE.Group(); gate.position.set(0, 7, -34.5);
+    /* sentinel at the top of the stairs (climax) */
+    var gate = new THREE.Group(); gate.position.set(0, 7, -34.5); gate.rotation.y = Math.PI;
     var ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.07, 10, 40),
       new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.0, fog: false }));
     ring.position.y = 1.8; gate.add(ring); G.gateRing = ring;
-    var robe = new THREE.MeshStandardMaterial({ color: 0x14100e, roughness: 0.9, metalness: 0.05, emissive: 0xe0231c, emissiveIntensity: 0.08 });
-    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.62, 1.9, 12), robe); body.position.y = 0.95; gate.add(body);
+    var robe = new THREE.MeshStandardMaterial({ color: 0x171310, roughness: 0.92, metalness: 0.05, emissive: 0xe0231c, emissiveIntensity: 0.07 });
+    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.62, 1.9, 12), robe); body.position.y = 0.95; body.castShadow = true; gate.add(body);
     var hood = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 12), robe); hood.position.y = 2.15; gate.add(hood);
     var staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 8),
       new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.8 })); staff.position.set(0.55, 1.2, 0.1); gate.add(staff);
-    var orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xff8a4c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 }));
-    orb.position.set(0.55, 2.45, 0.1); orb.scale.setScalar(0.5); gate.add(orb);
+    var orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xff8a4c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85 }));
+    orb.position.set(0.55, 2.45, 0.1); orb.scale.setScalar(0.5); gate.add(orb); G.staffOrb = orb;
     var gl2 = new THREE.PointLight(0xff5a24, 0, 12, 2); gl2.position.y = 2.0; gate.add(gl2); G.gateLight = gl2;
-    G.sentinel = gate;
-    K.scene.add(gate);
+    G.sentinel = gate; K.scene.add(gate);
+    /* restore saved progress */
+    var sv = loadSave();
+    if (sv && sv.got) sv.got.forEach(function (idx) {
+      var s = G.embers[idx];
+      if (s) { s.userData.got = true; s.userData.grp.visible = false; G.got++; }
+    });
+    if (els['walk-n']) els['walk-n'].textContent = G.got;
+    if (sv && sv.won) { G.won = true; }
     G.booted = true;
     return true;
   }
@@ -5134,32 +5277,33 @@ else addEventListener('DOMContentLoaded', boot);
   function burst(x, y, z, big) {
     if (!G.burstPool.length) return;
     var pool = G.burstPool, pos = G.burstMesh.geometry.attributes.position.array, A = G.burstMesh.geometry.attributes.aA.array;
-    var n = big ? 34 : 16;
+    var n = big ? 40 : 18;
     for (var s = 0; s < n; s++) {
       var idx = (Math.random() * pool.length) | 0, w = pool[idx];
-      var a = Math.random() * Math.PI * 2, sp = 0.5 + Math.random() * 1.6;
+      var a = Math.random() * Math.PI * 2, sp = 0.5 + Math.random() * 1.7;
       w.x = x; w.y = y; w.z = z;
-      w.vx = Math.cos(a) * sp; w.vz = Math.sin(a) * sp; w.vy = 0.8 + Math.random() * 1.8;
-      w.life = 0; w.max = 0.5 + Math.random() * 0.6;
+      w.vx = Math.cos(a) * sp; w.vz = Math.sin(a) * sp; w.vy = 0.9 + Math.random() * 2.0;
+      w.life = 0; w.max = 0.5 + Math.random() * 0.65;
       pos[idx*3] = x; pos[idx*3+1] = y; pos[idx*3+2] = z; A[idx] = 1;
     }
     G.burstMesh.geometry.attributes.position.needsUpdate = true;
     G.burstMesh.geometry.attributes.aA.needsUpdate = true;
   }
 
-  /* ---------- enter / exit ---------- */
+  /* ================= enter / exit ================= */
   function enter() {
     if (!tryBoot()) { toast('The temple is still waking…', 'try again in a moment'); return; }
     if (!G.booted && !buildWorld()) { toast('The temple is still waking…', 'try again in a moment'); return; }
-    G.active = true; G.lockWanted = true;
+    audioInit();
+    G.active = true; G.lockWanted = true; G.acc = 0;
     K.RIG.walk = true;
     document.body.classList.add('is-walking');
     document.body.classList.remove('is-locked');
     if (els['walk-ui']) els['walk-ui'].classList.add('onprompt');
-    if (!G.won) toast('Gather the <b>7 embers</b> lit along the lanterns', 'then climb to the sentinel at the gate');
+    if (!G.won) toast(G.got > 0 ? 'Welcome back, walker · <b>' + G.got + ' / ' + G.total + '</b> embers lit' : 'Gather the <b>7 embers</b> along the lanterns', 'then climb to the sentinel at the gate');
     var cv = document.querySelector('#gl');
     if (cv && cv.requestPointerLock && matchMedia('(hover:hover)').matches) { try { cv.requestPointerLock(); } catch (e) {} }
-    blip(220, 330, 0.25, 0.05);
+    tone(220, 330, 0.25, 0.05);
   }
   function exit() {
     if (!G.active) return;
@@ -5170,24 +5314,23 @@ else addEventListener('DOMContentLoaded', boot);
     if (document.pointerLockElement) document.exitPointerLock();
   }
   document.addEventListener('pointerlockchange', function () {
-    if (G.active && G.lockWanted && !document.pointerLockElement && matchMedia('(hover:hover)').matches) {
-      /* user pressed Esc — leave walk mode (touch devices never lock) */
-      if (!('ontouchstart' in window)) exit();
-    }
+    if (G.active && G.lockWanted && !document.pointerLockElement && matchMedia('(hover:hover)').matches && !('ontouchstart' in window)) exit();
   });
 
-  /* ---------- input: named actions ---------- */
+  /* ================= input: named actions ================= */
   addEventListener('keydown', function (e) {
     var k = e.key.toLowerCase();
     G.keys[k] = true;
+    if (e.code === 'Space') { G.jumpBuf = 0.12; if (G.active) e.preventDefault(); }
+    if (k === 'm' && G.active) { setMuted(!((AU && AU.muted))); toast(AU && AU.muted ? 'Sound off' : 'Sound on', ''); }
     if (G.active && k === 'escape') exit();
     if (G.active && k === 'e') interact();
   });
   addEventListener('keyup', function (e) { G.keys[e.key.toLowerCase()] = false; });
   addEventListener('mousemove', function (e) {
     if (!G.active || !document.pointerLockElement) return;
-    G.yaw -= e.movementX * 0.0022;
-    G.pitch = Math.max(-1.3, Math.min(1.3, G.pitch - e.movementY * 0.0022));
+    G.tYaw -= e.movementX * 0.0022;
+    G.tPitch = Math.max(-1.3, Math.min(1.3, G.tPitch - e.movementY * 0.0022));
   });
   addEventListener('touchstart', function (e) {
     if (!G.active) return;
@@ -5203,8 +5346,8 @@ else addEventListener('DOMContentLoaded', boot);
       var t = e.changedTouches[i];
       if (t.identifier === G.joy.id) { G.joy.x = (t.clientX - G.joy.sx) / 60; G.joy.y = (t.clientY - G.joy.sy) / 60; }
       if (t.identifier === G.look.id) {
-        G.yaw -= (t.clientX - G.look.lx) * 0.005;
-        G.pitch = Math.max(-1.3, Math.min(1.3, G.pitch - (t.clientY - G.look.ly) * 0.005));
+        G.tYaw -= (t.clientX - G.look.lx) * 0.005;
+        G.tPitch = Math.max(-1.3, Math.min(1.3, G.tPitch - (t.clientY - G.look.ly) * 0.005));
         G.look.lx = t.clientX; G.look.ly = t.clientY;
       }
     }
@@ -5230,81 +5373,183 @@ else addEventListener('DOMContentLoaded', boot);
     if (best) collect(best);
   }
   function collect(s) {
-    s.userData.got = true; s.visible = false;
+    s.userData.got = true; s.userData.grp.visible = false;
     G.got++;
     if (els['walk-n']) els['walk-n'].textContent = G.got;
-    burst(s.position.x, s.position.y, s.position.z, false);
+    var wp = new G.THREE.Vector3(); s.getWorldPosition(wp);
+    burst(wp.x, wp.y, wp.z, false);
     G.trauma = Math.min(1, G.trauma + 0.18);
-    blip(660, 990, 0.18, 0.06);
+    chime(G.got);
+    save();
     if (G.got >= G.total && !G.won) {
       toast('All embers kindled', 'the gate is open — climb to the sentinel');
       if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'Reach the <b>sentinel</b> at the top of the stairs.';
-      blip(440, 880, 0.4, 0.07);
+      tone(440, 880, 0.4, 0.07);
     } else {
       toast('Ember kindled · <b>' + G.got + ' / ' + G.total + '</b>', '');
     }
   }
 
-  /* ---------- per-frame update (called from temple frame via __walkCam) ---------- */
-  var lastT = performance.now();
-  window.__walkCam = function () {
-    if (!K || !G.active || !G.booted) return;
-    var now = performance.now();
-    var dt = Math.min(0.05, Math.max(0.0001, (now - lastT) / 1000)); lastT = now;
-    if (REDUCE) dt = Math.min(dt, 0.016);
-    var gdt = now < G.hitStopUntil ? dt * 0.08 : dt;
-
+  /* ================= fixed-step physics (120 Hz) ================= */
+  var H = 1 / 120;
+  function physStep(h) {
+    G.physT += h;
     var f = (G.keys['w'] || G.keys['arrowup'] ? 1 : 0) - (G.keys['s'] || G.keys['arrowdown'] ? 1 : 0) - G.joy.y;
     var r = (G.keys['d'] || G.keys['arrowright'] ? 1 : 0) - (G.keys['a'] || G.keys['arrowleft'] ? 1 : 0) + G.joy.x;
     var len = Math.hypot(f, r); if (len > 1) { f /= len; r /= len; }
     var sprint = G.keys['shift'] ? 1.65 : 1;
     var speed = 3.1 * sprint;
-    var sy = Math.sin(G.yaw), cy = Math.cos(G.yaw);
+    var sy = Math.sin(G.tYaw), cy = Math.cos(G.tYaw);
     var dx = (-sy * f + cy * r) * speed, dz = (-cy * f - sy * r) * speed;
-    var k = 1 - Math.exp(-8 * gdt);
+    /* accel toward wish, brake harder when no input (no skating) */
+    var rate = (f !== 0 || r !== 0) ? 10 : 13;
+    var k = 1 - Math.exp(-rate * h);
     G.vel.x += (dx - G.vel.x) * k; G.vel.z += (dz - G.vel.z) * k;
-    G.pos.x += G.vel.x * gdt; G.pos.z += G.vel.z * gdt;
+    G.prev.copy(G.pos);
+    G.pos.x += G.vel.x * h; G.pos.z += G.vel.z * h;
+    /* world bounds lamina (physics-tuning layer matrix, hand-rolled) */
     G.pos.x = Math.max(-12, Math.min(12, G.pos.x));
     G.pos.z = Math.max(-40, Math.min(15, G.pos.z));
     if (G.pos.z < -11 && G.pos.z > -33) G.pos.x = Math.max(-4.4, Math.min(4.4, G.pos.x));
-    var L = (K.WORLD && K.WORLD.lanterns) || [];
-    for (var i = 0; i < L.length; i++) {
-      var lp = L[i].position, ddx = G.pos.x - lp.x, ddz = G.pos.z - lp.z, dd = Math.hypot(ddx, ddz);
-      if (dd < 0.85 && dd > 0.0001) { G.pos.x = lp.x + ddx / dd * 0.85; G.pos.z = lp.z + ddz / dd * 0.85; }
+    /* circle colliders: lanterns + sentinel trunk */
+    var colliders = ((K.WORLD && K.WORLD.lanterns) || []).map(function (g) { return { x: g.position.x, z: g.position.z, r: 0.85 }; });
+    if (G.sentinel) colliders.push({ x: 0, z: -34.5, r: 1.0 });
+    for (var i = 0; i < colliders.length; i++) {
+      var c = colliders[i], ddx = G.pos.x - c.x, ddz = G.pos.z - c.z, dd = Math.hypot(ddx, ddz);
+      if (dd < c.r && dd > 0.0001) { G.pos.x = c.x + ddx / dd * c.r; G.pos.z = c.z + ddz / dd * c.r; }
     }
-    var spd = Math.hypot(G.vel.x, G.vel.z);
-    G.bobPh += spd * gdt * 1.9;
-    var bob = REDUCE ? 0 : Math.sin(G.bobPh * 2) * 0.045 * Math.min(1, spd / 3);
-    var eyeY = groundY(G.pos.z) + 1.65 + bob;
+    /* vertical: jump with coyote time + buffer */
+    var grounded = G.jumpY <= 0.001 && G.vy <= 0;
+    if (grounded) { G.coyote = 0.12; } else { G.coyote -= h; }
+    G.jumpBuf -= h;
+    if (G.jumpBuf > 0 && (grounded || G.coyote > 0)) {
+      G.vy = 6.0; G.jumpY = 0.001; G.jumpBuf = 0; G.coyote = 0;
+      tone(300, 520, 0.12, 0.04);
+    }
+    if (!grounded || G.vy > 0) {
+      var prevVy = G.vy;
+      G.vy -= 19 * h;
+      G.jumpY += G.vy * h;
+      if (G.jumpY <= 0) {
+        G.jumpY = 0;
+        if (prevVy < -3.2) { G.landDip = Math.min(1, (-prevVy - 3) * 0.18); thud(0.12, 240); G.trauma = Math.min(1, G.trauma + 0.10); }
+        G.vy = 0;
+      }
+    }
+  }
 
+  /* ================= sentinel perception (10 Hz) ================= */
+  function perceive(dt, spd, sprinting) {
+    var S = G.sen;
+    S.perceiveT -= dt;
+    if (S.perceiveT > 0) return;
+    S.perceiveT = 0.1;
+    var gp = G.sentinel.position;
+    var dx = G.pos.x - gp.x, dz = G.pos.z - gp.z, dzDist = Math.hypot(dx, dz);
+    var dy = Math.abs((groundY(G.pos.z) + 1.4) - (7 + 1.6));
+    var dist = Math.hypot(dzDist, dy * 0.6);
+    /* cone: sentinel faces +z (toward court) rotated by S.yaw */
+    var fx = Math.sin(S.yaw), fz = Math.cos(S.yaw);
+    var dot = dzDist > 0.01 ? (fx * dx + fz * dz) / dzDist : 1;
+    var seen = dist < 11 && dot > 0.25;
+    var gain = 0;
+    if (seen) {
+      gain = (1 - dist / 11) * 0.55 + (sprinting ? 0.35 : 0) + (G.jumpY > 0.05 ? 0.12 : 0);
+    }
+    S.aware = Math.max(0, Math.min(1, S.aware + (gain - 0.16) * 0.1 * (gain > 0 ? 2.2 : 1)));
+    /* FSM with hysteresis + minimum dwell (no flicker) */
+    S.minT -= 0.1;
+    if (S.state === 'still' && S.aware > 0.35 && S.minT <= 0) { S.state = 'aware'; S.minT = 0.5; toast('The sentinel has noticed you', 'walk softly — sprinting draws his gaze'); tone(220, 196, 0.5, 0.05); }
+    else if (S.state === 'aware' && S.aware < 0.05 && S.minT <= 0) { S.state = 'still'; S.minT = 0.5; }
+  }
+  function angleLerp(a, b, t) {
+    var d = (b - a) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
+    return a + d * t;
+  }
+
+  /* ================= per-frame update ================= */
+  var lastT = performance.now();
+  window.__walkCam = function () {
+    if (!K || !G.active || !G.booted) return;
+    var now = performance.now();
+    var rawDt = Math.min(0.05, Math.max(0.0001, (now - lastT) / 1000)); lastT = now;
+    var dt = REDUCE ? Math.min(rawDt, 0.016) : rawDt;
+    var hitStop = now < G.hitStopUntil;
+    var simDt = hitStop ? dt * 0.08 : dt;
+
+    /* fixed-step physics with accumulator (max 5 steps = 41ms catch-up cap) */
+    G.acc = Math.min(G.acc + simDt, H * 10);
+    var steps = 0;
+    while (G.acc >= H && steps < 10) { physStep(H); G.acc -= H; steps++; }
+    var alpha = Math.max(0, Math.min(1, G.acc / H));
+
+    /* look smoothing (late update: after physics) */
+    var lk = 1 - Math.exp(-18 * dt);
+    G.yaw += (G.tYaw - G.yaw) * lk;
+    G.pitch += (G.tPitch - G.pitch) * lk;
+
+    /* interpolated render position */
+    var rx = G.prev.x + (G.pos.x - G.prev.x) * alpha;
+    var rz = G.prev.z + (G.pos.z - G.prev.z) * alpha;
+    var spd = Math.hypot(G.vel.x, G.vel.z);
+    var sprinting = !!G.keys['shift'] && spd > 3.4;
+    G.bobPh += spd * simDt * 1.9;
+    var bob = REDUCE ? 0 : Math.sin(G.bobPh * 2) * 0.045 * Math.min(1, spd / 3);
+    /* footstep when bob cycle crosses */
+    var stepSin = Math.sin(G.bobPh * 2);
+    if (spd > 0.6 && G.jumpY <= 0.001 && ((G.lastStepSin > 0 && stepSin <= 0) || (G.lastStepSin < 0 && stepSin >= 0))) footstep(sprinting);
+    G.lastStepSin = stepSin;
+    /* landing dip spring */
+    G.landDip *= Math.exp(-9 * dt);
+    var targetEye = groundY(rz) + 1.65 + G.jumpY + bob - G.landDip * 0.14;
+    G.eyeSm += (targetEye - G.eyeSm) * (1 - Math.exp(-14 * dt));
+
+    /* trauma shake (real-time decay, visual offset only) */
     G.trauma = Math.max(0, G.trauma - dt * 1.3);
     var sh = REDUCE ? 0 : G.trauma * G.trauma;
     G.shakeT += dt * 30;
     var sx = Math.sin(G.shakeT * 1.7) * sh * 0.12, sy2 = Math.sin(G.shakeT * 2.3 + 1.3) * sh * 0.09;
 
+    /* sprint FOV kick */
+    var fovTarget = 62 + (REDUCE ? 0 : Math.min(1, spd / 5.2) * 7);
+    G.fovSm += (fovTarget - G.fovSm) * (1 - Math.exp(-6 * dt));
+
     var cam = K.camera;
-    cam.position.set(G.pos.x + sx, eyeY + sy2, G.pos.z);
+    cam.position.set(rx + sx, G.eyeSm + sy2, rz);
     cam.rotation.order = 'YXZ';
     cam.rotation.y = G.yaw;
     cam.rotation.x = G.pitch + (REDUCE ? 0 : Math.sin(G.bobPh * 2) * 0.006 * Math.min(1, spd / 3));
     cam.rotation.z = sx * 0.15;
-    if (Math.abs(cam.fov - 62) > 0.01) { cam.fov = 62; cam.updateProjectionMatrix(); }
+    if (Math.abs(cam.fov - G.fovSm) > 0.01) { cam.fov = G.fovSm; cam.updateProjectionMatrix(); }
 
+    /* embers: idle pulse + touch collect (distance to render pos) */
     var t = now / 1000;
+    var nearest = null, nearestD = 1e9;
     G.embers.forEach(function (s) {
-      if (s.userData.got) return;
-      s.position.y = s.userData.baseY + Math.sin(t * 1.6 + s.userData.ph) * 0.16;
-      s.scale.setScalar(0.5 + Math.sin(t * 2.4 + s.userData.ph) * 0.07);
-      if (!G.won && G.pos.distanceTo(s.position) < 1.7) collect(s);
+      var u = s.userData;
+      if (u.got) return;
+      u.sprite.position.y = u.baseY + Math.sin(t * 1.6 + u.ph) * 0.16;
+      u.core.rotation.y += simDt * 1.5; u.core.rotation.x += simDt * 0.8;
+      u.core.position.y = u.baseY + Math.sin(t * 1.6 + u.ph) * 0.16;
+      u.light.position.y = u.baseY + Math.sin(t * 1.6 + u.ph) * 0.16;
+      u.light.intensity = 1.0 + Math.sin(t * 2.2 + u.ph) * 0.35;
+      u.sprite.scale.setScalar(0.5 + Math.sin(t * 2.4 + u.ph) * 0.07);
+      var wp = u.grp.position;
+      var dd = Math.hypot(rx - wp.x, rz - wp.z);
+      if (dd < nearestD) { nearestD = dd; nearest = s; }
+      if (!G.won && dd < 1.6 && Math.abs(G.eyeSm - (wp.y + 1.5)) < 2.2) collect(s);
     });
+    if (els['walk-dist'] && nearest && !G.won) els['walk-dist'].textContent = nearest ? Math.max(1, Math.round(nearestD)) + ' m' : '';
 
+    /* bursts */
     if (G.burstMesh) {
       var posA = G.burstMesh.geometry.attributes.position.array, AA = G.burstMesh.geometry.attributes.aA.array;
       G.burstPool.forEach(function (w, idx) {
         if (w.life >= w.max) { AA[idx] = 0; return; }
-        w.life += gdt; w.vy -= 1.4 * gdt;
-        w.vx *= 1 - 1.8 * gdt; w.vz *= 1 - 1.8 * gdt;
-        w.x += w.vx * gdt; w.y += w.vy * gdt; w.z += w.vz * gdt;
+        w.life += simDt; w.vy -= 1.4 * simDt;
+        w.vx *= 1 - 1.8 * simDt; w.vz *= 1 - 1.8 * simDt;
+        w.x += w.vx * simDt; w.y += w.vy * simDt; w.z += w.vz * simDt;
         posA[idx*3] = w.x; posA[idx*3+1] = w.y; posA[idx*3+2] = w.z;
         AA[idx] = Math.max(0, 1 - w.life / w.max);
       });
@@ -5312,20 +5557,37 @@ else addEventListener('DOMContentLoaded', boot);
       G.burstMesh.geometry.attributes.aA.needsUpdate = true;
     }
 
+    /* sentinel brain + body */
+    perceive(dt, spd, sprinting);
+    var S = G.sen;
     if (G.sentinel) {
+      var gp = G.sentinel.position;
+      var wantYaw = S.state === 'aware' || G.won ? Math.atan2(rx - gp.x, rz - gp.z) : Math.PI;
+      S.yaw = angleLerp(S.yaw, wantYaw, 1 - Math.exp(-2.2 * dt));
+      G.sentinel.rotation.y = S.yaw;
+      G.sentinel.rotation.x = G.won ? Math.min(0.5, G.sentinel.rotation.x + simDt * 0.8) : Math.sin(t * 0.8) * 0.015 + S.aware * 0.05;
+      if (G.staffOrb) G.staffOrb.material.opacity = 0.55 + S.aware * 0.45 + (G.won ? 0.3 : 0);
       var open = G.got >= G.total;
-      G.gateRing.material.opacity += ((open ? 0.85 : 0.0) - G.gateRing.material.opacity) * Math.min(1, gdt * 3);
-      G.gateRing.rotation.z += gdt * (open ? 0.7 : 0.08);
-      G.gateLight.intensity = open ? 2.4 + Math.sin(t * 3) * 0.5 : 0;
-      G.sentinel.rotation.x = G.won ? Math.min(0.5, G.sentinel.rotation.x + gdt * 0.8) : Math.sin(t * 0.8) * 0.015;
+      G.gateRing.material.opacity += ((open ? 0.85 : 0.0) - G.gateRing.material.opacity) * Math.min(1, simDt * 3);
+      G.gateRing.rotation.z += simDt * (open ? 0.7 : 0.08);
+      /* win shockwave */
+      if (G.won) {
+        var wt = Math.min(1, (now - (G.winT || now)) / 1400);
+        var rs = 1 + wt * 5;
+        G.gateRing.scale.set(rs, rs, 1);
+        G.gateRing.material.opacity = 0.85 * (1 - wt);
+      }
+      G.gateLight.intensity = open ? 2.4 + Math.sin(t * 3) * 0.5 + S.aware * 1.2 : S.aware * 1.4;
+      var aw = document.getElementById('walk-aware');
+      if (aw) aw.style.color = 'rgba(255,90,60,' + (S.aware * 0.95).toFixed(2) + ')';
       if (open && !G.won) {
-        var gd = Math.hypot(G.pos.x, G.pos.z + 34.5);
+        var gd = Math.hypot(rx, rz + 34.5);
         if (gd < 2.4) {
-          G.won = true;
+          G.won = true; G.winT = now;
           G.hitStopUntil = now + 130;
           G.trauma = Math.min(1, G.trauma + 0.45);
           burst(0, 9.2, -34.5, true);
-          blip(330, 660, 0.5, 0.09); setTimeout(function () { blip(660, 990, 0.6, 0.08); }, 160);
+          bell(); save();
           toast('The sentinel bows.', 'every ember lit · your work stands · ESC to return to the film');
           if (els['walk-hint-tx']) els['walk-hint-tx'].innerHTML = 'The way is lit. <b>ESC</b> returns you to the walk of the film.';
         }
@@ -5333,9 +5595,11 @@ else addEventListener('DOMContentLoaded', boot);
     }
   };
 
-  /* ---------- wire entry buttons ---------- */
+  /* ================= wire entry ================= */
   function wire() {
     cacheEls();
+    var gb = document.getElementById('gate-enter');
+    if (gb) gb.addEventListener('click', enter);
     var b1 = els['walk-enter'], b2 = els['walk-enter-hero'];
     if (b1) b1.addEventListener('click', enter);
     if (b2) b2.addEventListener('click', enter);
@@ -5346,6 +5610,79 @@ else addEventListener('DOMContentLoaded', boot);
     if (els['walk-ui']) els['walk-ui'].classList.add('onprompt');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+})();
+
+</script>
+<script>
+/* ============ gate fog & embers (ambient canvas over the sentinel court) ============
+   Soft drifting fog banks + rising embers, drawn on a 2D canvas above the
+   3D diorama. Runs only while the gate chapter is on screen; pauses on
+   walk mode and reduced motion. */
+(function () {
+  'use strict';
+  var cv = document.getElementById('gate-fog');
+  var stage = document.querySelector('.gate .watch-stage');
+  if (!cv) return;
+  var REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (REDUCE) return;
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, running = false, raf = 0, last = 0;
+  var fogs = [], embers = [];
+  function resize() {
+    var r = cv.parentElement.getBoundingClientRect();
+    W = Math.max(2, Math.round(r.width)); H = Math.max(2, Math.round(r.height));
+    cv.width = W; cv.height = H;
+  }
+  function seed() {
+    fogs = []; embers = [];
+    for (var i = 0; i < 7; i++) fogs.push({ x: Math.random() * W, y: H * (0.35 + Math.random() * 0.6), r: 120 + Math.random() * 240, vx: (Math.random() - 0.5) * 12, a: 0.05 + Math.random() * 0.08, ph: Math.random() * 6.28 });
+    for (var j = 0; j < 42; j++) embers.push({ x: Math.random() * W, y: Math.random() * H, vy: 8 + Math.random() * 22, vx: (Math.random() - 0.5) * 14, s: 0.8 + Math.random() * 1.8, ph: Math.random() * 6.28 });
+  }
+  function frame(now) {
+    if (!running) return;
+    raf = requestAnimationFrame(frame);
+    var dt = Math.min(0.05, ((now || last) - last) / 1000 || 0.016); last = now || last;
+    ctx.clearRect(0, 0, W, H);
+    var i, f;
+    for (i = 0; i < fogs.length; i++) {
+      f = fogs[i];
+      f.x += f.vx * dt; f.ph += dt * 0.1;
+      if (f.x < -f.r) f.x = W + f.r; if (f.x > W + f.r) f.x = -f.r;
+      var g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+      var a = f.a * (0.75 + 0.25 * Math.sin(f.ph));
+      g.addColorStop(0, 'rgba(180,205,215,' + a.toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(180,205,215,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for (i = 0; i < embers.length; i++) {
+      f = embers[i];
+      f.y -= f.vy * dt; f.x += (f.vx + Math.sin(now * 0.001 + f.ph) * 8) * dt;
+      if (f.y < -6) { f.y = H + 6; f.x = Math.random() * W; }
+      if (f.x < -6) f.x = W + 6; if (f.x > W + 6) f.x = -6;
+      var tw = 0.45 + 0.55 * Math.abs(Math.sin(now * 0.0016 + f.ph));
+      ctx.fillStyle = 'rgba(255,150,80,' + (0.55 * tw).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(255,210,150,' + (0.8 * tw).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.s * 0.45, 0, 6.283); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  function start() { if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function stop() { running = false; cancelAnimationFrame(raf); }
+  if (stage) {
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && !document.body.classList.contains('is-walking')) start(); else stop();
+      });
+    }, { rootMargin: '120px' }).observe(stage);
+  }
+  new MutationObserver(function () {
+    if (document.body.classList.contains('is-walking')) stop();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', function () { resize(); seed(); }, { passive: true });
+  resize(); seed();
 })();
 
 </script>
