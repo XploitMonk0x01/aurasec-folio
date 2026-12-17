@@ -100,6 +100,8 @@ PALETTE = {
     "paper":        ("#ffc27a", 0.55, 0.00, "#ff9a44", 4.2),
     "paper_soft":   ("#ffb86e", 0.55, 0.00, "#ff8f3c", 2.4),
     "bark":         ("#2a201c", 0.92, 0.00, None, 0),
+    "bark_light":   ("#45352a", 0.90, 0.00, None, 0),
+    "blossom_dark": ("#6b2235", 0.82, 0.00, None, 0),
     "blossom_deep": ("#8c2c40", 0.78, 0.00, None, 0),
     "blossom_rose": ("#c95c72", 0.74, 0.00, None, 0),
     "blossom_pale": ("#dd94a2", 0.72, 0.00, None, 0),
@@ -167,6 +169,33 @@ class Part:
         m = (Matrix.Translation(loc) @ Euler(rot, "XYZ").to_matrix().to_4x4()
              @ Matrix.Diagonal((size[0], size[1], size[2], 1.0)))
         bmesh.ops.create_cube(self.bm, size=1.0, matrix=m)
+        self._tag(n0)
+
+    def stone_block(self, size, loc=(0, 0, 0), bevel=0.035, rot_z=0.0):
+        """A box with a chamfered top rim, so moon/lantern light catches an edge."""
+        n0 = len(self.bm.faces)
+        w, d, h = size
+        bx, by, bz = w * 0.5, d * 0.5, h * 0.5
+        ibx, iby = max(0.01, bx - bevel), max(0.01, by - bevel)
+        mz = bz - bevel
+        coords = [
+            (-bx, -by, -bz), (bx, -by, -bz), (bx, by, -bz), (-bx, by, -bz),
+            (-bx, -by, mz), (bx, -by, mz), (bx, by, mz), (-bx, by, mz),
+            (-ibx, -iby, bz), (ibx, -iby, bz), (ibx, iby, bz), (-ibx, iby, bz),
+        ]
+        ca, sa = math.cos(rot_z), math.sin(rot_z)
+        vs = []
+        for (x, y, z) in coords:
+            vs.append(self.bm.verts.new((loc[0] + x * ca - y * sa,
+                                         loc[1] + x * sa + y * ca,
+                                         loc[2] + z)))
+        b, m, t = vs[0:4], vs[4:8], vs[8:12]
+        self.bm.faces.new((b[3], b[2], b[1], b[0]))
+        for k in range(4):
+            j = (k + 1) % 4
+            self.bm.faces.new((b[k], b[j], m[j], m[k]))
+            self.bm.faces.new((m[k], m[j], t[j], t[k]))
+        self.bm.faces.new(t)
         self._tag(n0)
 
     def cyl(self, r_bot, r_top, h, loc=(0, 0, 0), rot=(0, 0, 0), seg=16):
@@ -433,9 +462,10 @@ def build_giboshi(P, x, y, z, sca=1.0):
 
 
 def build_stairs():
-    # ---- treads as ashlar blocks with bullnose lips
     rnd = random.Random(9137)
-    T = Part("StairTreads", ["stone", "stone_light", "stone_dark", "stone_warm"])
+    TONES = ("stone", "stone", "stone_light", "stone_warm", "stone_dark")
+    # ---- treads: chamfered ashlar blocks, recessed risers, moss in the joints
+    T = Part("StairTreads", ["stone", "stone_light", "stone_dark", "stone_warm", "moss"])
     for i in range(STAIR_STEPS):
         y_front = STAIR_Z0 - i * STAIR_RUN
         z_top = (i + 1) * STAIR_H
@@ -444,62 +474,86 @@ def build_stairs():
         bw = (w - 0.10) / blocks
         for b in range(blocks):
             bx = -w * 0.5 + 0.05 + (b + 0.5) * bw
-            T.flat().use(rnd.choice(("stone", "stone", "stone_light", "stone_dark", "stone_warm")))
-            T.box((bw - 0.018, STAIR_RUN + 0.02, STAIR_H - 0.004),
-                  (bx, y_front - STAIR_RUN * 0.5, z_top - STAIR_H * 0.5 - 0.006))
-            # lighter bullnose lip overhanging the riser
-            T.flat().use(rnd.choice(("stone_light", "stone", "stone_light")))
-            T.box((bw - 0.028, 0.055, 0.045),
-                  (bx, y_front + 0.012, z_top - 0.028))
-        # raised outer drainage curbs
+            jx = rnd.uniform(-0.012, 0.012)
+            T.flat().use(rnd.choice(TONES))
+            T.stone_block((bw - 0.024, STAIR_RUN + 0.02, STAIR_H - 0.006),
+                          (bx + jx, y_front - STAIR_RUN * 0.5, z_top - STAIR_H * 0.5 - 0.004),
+                          bevel=0.032, rot_z=rnd.uniform(-0.004, 0.004))
+            # recessed riser face sets the nose back in shadow
+            T.flat().use("stone_dark" if (b + i) % 3 else "stone_warm")
+            T.box((bw - 0.032, 0.035, STAIR_H - 0.055),
+                  (bx + jx, y_front - 0.018, z_top - STAIR_H * 0.5 - 0.030))
+            if rnd.random() < 0.16:
+                T.soft().use("moss")
+                T.sphere(0.075, (bx + rnd.uniform(-0.25, 0.25) * bw, y_front + 0.014, z_top - 0.004),
+                         scale=(rnd.uniform(1.1, 1.8), 0.9, 0.35), seg=8, rings=5)
+        # raised kerb stones down both sides
         for s in (-1, 1):
-            T.flat().use("stone_dark")
-            T.box((0.09, STAIR_RUN + 0.02, 0.05),
-                  (s * (w * 0.5 - 0.045), y_front - STAIR_RUN * 0.5, z_top + 0.005))
+            T.flat().use("stone_dark" if i % 2 else "stone_warm")
+            T.stone_block((0.30, STAIR_RUN + 0.03, 0.11),
+                          (s * (w * 0.5 - 0.15), y_front - STAIR_RUN * 0.5, z_top + 0.050),
+                          bevel=0.022)
     T.finish(COL_STAIRS)
 
-    # ---- stepped cheek walls with chamfered copings
-    C = Part("StairCheeks", ["stone_dark", "stone", "stone_warm", "moss"])
-    for p in range(STAIR_STEPS // 2):
-        i0 = p * 2
-        i1 = i0 + 1
-        y_start = STAIR_Z0 - i0 * STAIR_RUN + (0.08 if p == 0 else 0.0)
-        y_end = STAIR_Z0 - (i1 + 1) * STAIR_RUN
-        len_z = y_start - y_end
-        y_mid = (y_start + y_end) * 0.5
-        w_mid = stair_w(i0 + 0.5)
-        top = (i1 + 1) * STAIR_H + 0.42
-        bot = -0.22
+    # ---- stepped cheek walls: ashlar courses with chamfered overhanging copings
+    C = Part("StairCheeks", ["stone_dark", "stone", "stone_warm", "stone_light", "moss"])
+    for i in range(STAIR_STEPS):
+        y_front = STAIR_Z0 - i * STAIR_RUN
+        y_mid = y_front - STAIR_RUN * 0.5
+        w = stair_w(i)
+        top = (i + 1) * STAIR_H + 0.40
+        bot = -0.26
         h = top - bot
         for s in (-1, 1):
-            cx = s * (w_mid * 0.5 + 0.42)
-            C.flat().use("stone_dark" if (p + (s > 0)) % 2 else "stone")
-            C.box((0.82, len_z + 0.02, h), (cx, y_mid, bot + h * 0.5))
-            C.flat().use("stone" if (p + (s > 0)) % 2 else "stone_warm")
-            C.box((0.96, len_z + 0.04, 0.10), (cx, y_mid, top + 0.03))
-            # moss creeping over the coping at the riser seam
-            if rnd.random() < 0.55:
+            cx = s * (w * 0.5 + 0.42)
+            body_tone = ("stone_dark", "stone", "stone_dark", "stone_warm")[(i + (1 if s > 0 else 0)) % 4]
+            C.flat().use(body_tone)
+            C.box((0.78, STAIR_RUN + 0.02, h), (cx, y_mid, bot + h * 0.5))
+            # a header block breaks up the long wall face
+            C.flat().use("stone" if body_tone == "stone_dark" else "stone_dark")
+            C.box((0.80, STAIR_RUN * 0.46, h * 0.44),
+                  (cx, y_front - STAIR_RUN * 0.27 + (0.01 if i % 2 else -0.01), bot + h * 0.34))
+            C.flat().use(("stone", "stone_light", "stone_warm")[(i + (0 if s > 0 else 1)) % 3])
+            C.stone_block((0.96, STAIR_RUN + 0.05, 0.12),
+                          (cx, y_mid, top + 0.060), bevel=0.030)
+            if rnd.random() < 0.42:
                 C.soft().use("moss")
-                C.sphere(0.20, (cx + rnd.uniform(-0.25, 0.25), y_start - 0.12, top + 0.07),
-                         scale=(1.3, 0.75, 0.28), seg=10, rings=6)
+                C.sphere(rnd.uniform(0.14, 0.22),
+                         (cx + rnd.uniform(-0.32, 0.32), y_front - rnd.uniform(0.05, 0.4), top + 0.12),
+                         scale=(rnd.uniform(1.0, 1.5), rnd.uniform(0.6, 0.95), 0.26), seg=8, rings=5)
     C.finish(COL_STAIRS)
 
-    # ---- newel posts: stone piers + vermilion shafts + brass giboshi
-    N = Part("StairNewels", ["stone", "stone_dark", "vermillion", "brass", "vermilion_dk"])
+    # ---- newels: plinth, framed ashlar pier, vermilion post, brass collars, giboshi
+    N = Part("StairNewels", ["stone", "stone_dark", "stone_light", "vermillion", "brass", "vermilion_dk"])
     for nz in (-11.0, -22.0, -33.0):
         n_top = 7.0 + 0.45 if nz == -33.0 else cheek_top(nz)
         n_x = cheek_x(nz)
         for s in (-1, 1):
             x = s * n_x
             N.flat().use("stone_dark")
-            N.box((0.92, 0.92, n_top + 0.30), (x, nz, (n_top + 0.30) * 0.5 - 0.30))
+            N.stone_block((1.08, 1.08, 0.20), (x, nz, -0.06), bevel=0.035)
             N.flat().use("stone")
-            N.box((1.02, 1.02, 0.10), (x, nz, n_top + 0.03))
-            N.soft().use("vermillion")
-            N.cyl(0.135, 0.115, 0.88, (x, nz, n_top + 0.08 + 0.44), seg=16)
+            N.box((0.84, 0.84, n_top), (x, nz, n_top * 0.5))
+            for side in (-1, 1):
+                N.use("stone_dark")
+                N.box((0.06, 0.86, n_top * 0.92), (x + side * 0.42, nz, n_top * 0.5))
+                N.box((0.86, 0.06, n_top * 0.92), (x, nz + side * 0.42, n_top * 0.5))
+            N.flat().use("stone_light")
+            N.stone_block((1.02, 1.02, 0.14), (x, nz, n_top + 0.07), bevel=0.032)
+            N.soft().use("vermilion_dk")
+            N.cyl(0.20, 0.17, 0.12, (x, nz, n_top + 0.20), seg=18)
+            N.use("vermillion")
+            N.cyl(0.145, 0.118, 0.86, (x, nz, n_top + 0.69), seg=18)
             N.use("brass")
-            N.cyl(0.155, 0.155, 0.07, (x, nz, n_top + 0.12), seg=16)
-            build_giboshi(N, x, nz, n_top + 0.96, 1.0)
+            N.cyl(0.165, 0.165, 0.055, (x, nz, n_top + 0.28), seg=18)
+            N.cyl(0.148, 0.148, 0.045, (x, nz, n_top + 1.02), seg=18)
+            N.use("vermilion_dk")
+            for k in range(4):
+                a = math.tau * k / 4.0 + math.pi / 4.0
+                N.box((0.10, 0.06, 0.16),
+                      (x + math.cos(a) * 0.20, nz + math.sin(a) * 0.20, n_top + 1.14),
+                      rot=(0, 0, a))
+            build_giboshi(N, x, nz, n_top + 1.20, 1.08)
     N.finish(COL_STAIRS)
 
 
@@ -799,66 +853,231 @@ def build_temple():
 
 
 # ------------------------------------------------------------------ trees
-def tree_trunk_mesh():
-    P = Part("MapleTrunk", ["bark"])
+def _leaf(bm, mat_index, pos, d, side, length, width, fold):
+    """One folded leaf card: two slightly ridged halves, four triangles."""
+    d = d.normalized()
+    side = side.normalized()
+    nrm = d.cross(side).normalized()
+    base = Vector(pos)
+    tip = base + d * length
+    mid = base + d * (length * 0.45)
+    l = mid - side * (width * 0.5)
+    r = mid + side * (width * 0.5)
+    c = mid + nrm * fold
+    vs = [bm.verts.new(p) for p in (base, l, c, r, tip)]
+    for i0, i1, i2 in ((0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)):
+        f = bm.faces.new((vs[i0], vs[i1], vs[i2]))
+        f.material_index = mat_index
+        f.smooth = False
+
+
+def maple_mesh(name, seed):
+    rnd = random.Random(seed)
+    mats = ["bark", "bark_light", "blossom_dark", "blossom_deep", "blossom_rose",
+            "blossom_pale", "leaf", "leaf_bright"]
+    P = Part(name, mats)
+    mi = {m: i for i, m in enumerate(mats)}
+    leaf_mats = ("blossom_dark", "blossom_deep", "blossom_rose", "blossom_pale", "leaf", "leaf_bright")
+    leaf_w = (1.2, 2.5, 4.6, 2.0, 0.38, 0.16)
+
+    # trunk with flaring root buttresses
     P.soft().use("bark")
-    pts = [(0, 0, 0), (0.22, 0.08, 1.25), (-0.16, 0.18, 2.55),
-           (0.24, -0.06, 3.6), (0.06, 0.04, 4.45)]
-    radii = [0.42, 0.36, 0.31, 0.27, 0.23]
+    pts = [(0.0, 0.0, -0.08), (0.16, 0.06, 1.15), (-0.12, 0.15, 2.35),
+           (0.18, -0.05, 3.55), (0.04, 0.02, 4.70)]
+    radii = [0.46, 0.37, 0.31, 0.26, 0.20]
     for a, b, ra, rb in zip(pts, pts[1:], radii, radii[1:]):
         P.tube(a, b, ra, rb, seg=12)
-        P.sphere(rb * 1.02, b, seg=10, rings=6)
-    # flaring root buttresses
-    for k in range(5):
-        a = math.tau * k / 5.0 + 0.3
-        P.tube((0.10 * math.cos(a), 0.10 * math.sin(a), 0.55),
-               (0.62 * math.cos(a), 0.62 * math.sin(a), -0.02), 0.16, 0.10, seg=8)
-    # main boughs reaching into the crown
-    boughs = [((0.05, 0.02, 3.9), (1.75, 0.9, 5.25)), ((-0.05, 0.05, 4.1), (-1.8, 0.7, 5.4)),
-              ((0.1, -0.05, 4.25), (1.2, -1.7, 5.6)), ((0.0, 0.0, 4.35), (-0.8, 1.6, 5.7))]
-    for a, b in boughs:
-        P.tube(a, b, 0.17, 0.06, seg=8)
+        P.sphere(rb * 1.01, b, seg=10, rings=6)
+    for k in range(6):
+        a = math.tau * k / 6.0 + 0.28
+        P.use("bark" if k % 2 else "bark_light")
+        P.tube((0.10 * math.cos(a), 0.10 * math.sin(a), 0.62),
+               (0.86 * math.cos(a), 0.86 * math.sin(a), -0.02), 0.17, 0.075, seg=8)
+
+    # main boughs and twigs: leaf clusters hang off the tips
+    tips = []
+    for k in range(6):
+        a = math.tau * k / 6.0 + rnd.uniform(-0.25, 0.25)
+        z0 = rnd.uniform(3.25, 4.55)
+        reach = rnd.uniform(1.85, 2.55)
+        lift = rnd.uniform(0.95, 1.85)
+        start = Vector((rnd.uniform(-0.08, 0.08), rnd.uniform(-0.08, 0.08), z0))
+        out = Vector((math.cos(a), math.sin(a), 0.0))
+        end = start + out * reach + Vector((0, 0, lift))
+        mid1 = start.lerp(end, 0.42) + out * 0.25 + Vector((0, 0, 0.18))
+        mid2 = start.lerp(end, 0.76) + out * 0.10 + Vector((0, 0, 0.10))
+        P.soft().use("bark")
+        P.tube(start, mid1, 0.21, 0.13, seg=9)
+        P.sphere(0.135, mid1, seg=8, rings=5)
+        P.tube(mid1, mid2, 0.13, 0.075, seg=8)
+        P.sphere(0.08, mid2, seg=8, rings=5)
+        P.tube(mid2, end, 0.075, 0.038, seg=8)
+        tips.append(end)
+        for t in range(3):
+            tt = rnd.uniform(0.54, 1.0)
+            base = mid1.lerp(end, max(0.0, (tt - 0.42) / 0.58))
+            aa = a + rnd.uniform(-0.75, 0.75)
+            tw = Vector((math.cos(aa), math.sin(aa), 0.0)) * rnd.uniform(0.55, 1.05) \
+                 + Vector((0, 0, rnd.uniform(0.25, 0.80)))
+            tend = base + tw
+            P.use("bark")
+            P.tube(base, tend, 0.050, 0.016, seg=6)
+            tips.append(tend)
+
+    crown = Vector((0.08, 0.04, 5.55))
+    crown_r = Vector((2.72, 2.52, 1.55))
+
+    # shaded inner lumps fill gaps behind the outer leaf cards, so the crown
+    # reads full from a distance without showing bare branch through it
+    for _ in range(64):
+        u = rnd.uniform(-0.9, 0.95)
+        th = rnd.uniform(0, math.tau)
+        rx = math.sqrt(max(0.0, 1 - u * u))
+        rad = rnd.uniform(0.12, 0.56)
+        r = rnd.uniform(0.26, 0.44)
+        P.soft().use(rnd.choices(("blossom_dark", "blossom_deep", "blossom_rose"), weights=(4.2, 2.2, 0.6))[0])
+        P.sphere(r, (crown.x + math.cos(th) * rx * rad * crown_r.x,
+                     crown.y + math.sin(th) * rx * rad * crown_r.y,
+                     crown.z + u * rad * crown_r.z + 0.12),
+                 scale=(1.14, 1.08, rnd.uniform(0.80, 0.94)),
+                 rot=(rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), rnd.uniform(0, 3.1)),
+                 seg=8, rings=5)
+
+    def leaf_at(px, py, pz, scale):
+        outward = Vector((px - crown.x, py - crown.y, (pz - crown.z) * 1.4))
+        if outward.length < 1e-4:
+            outward = Vector((0, 0, 1))
+        outward.normalize()
+        u = rnd.uniform(-1, 1)
+        th = rnd.uniform(0, math.tau)
+        rz = math.sqrt(max(0.0, 1 - u * u))
+        rnd_dir = Vector((math.cos(th) * rz, math.sin(th) * rz, u))
+        nrm = (outward * 0.55 + rnd_dir * 0.45 + Vector((0, 0, 0.25))).normalized()
+        d = nrm.cross(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))))
+        if d.length < 1e-3:
+            d = Vector((1, 0, 0))
+        d = (d.normalized() + Vector((0, 0, -0.28))).normalized()
+        side = d.cross(nrm)
+        if side.length < 1e-3:
+            side = Vector((0, 1, 0))
+        ln = rnd.uniform(0.30, 0.50) * scale
+        mat = rnd.choices(leaf_mats, weights=leaf_w)[0]
+        _leaf(P.bm, mi[mat], (px, py, pz), d, side, ln, ln * rnd.uniform(0.46, 0.66),
+              rnd.uniform(0.030, 0.065))
+
+    for tip in tips:
+        for _ in range(rnd.randint(11, 17)):
+            p = tip + Vector((rnd.gauss(0, 0.34), rnd.gauss(0, 0.34), rnd.gauss(0, 0.26)))
+            leaf_at(p.x, p.y, p.z, rnd.uniform(0.85, 1.10))
+    # outer shell fills the crown into a full, rounded maple silhouette
+    for _ in range(560):
+        u = rnd.uniform(-1.0, 1.0)
+        th = rnd.uniform(0, math.tau)
+        rx = math.sqrt(max(0.0, 1 - u * u))
+        rad = rnd.uniform(0.54, 1.0)
+        leaf_at(crown.x + math.cos(th) * rx * rad * crown_r.x,
+                crown.y + math.sin(th) * rx * rad * crown_r.y,
+                crown.z + u * rad * crown_r.z + 0.15,
+                rnd.uniform(0.85, 1.15))
+    return P.mesh()
+
+
+def shrub_mesh(name, seed, pink=True):
+    rnd = random.Random(seed)
+    mats = ["bark", "blossom_deep", "blossom_rose", "blossom_pale", "leaf", "leaf_bright"]
+    P = Part(name, mats)
+    mi = {m: i for i, m in enumerate(mats)}
+    P.soft().use("bark")
+    for k in range(6):
+        a = math.tau * k / 6.0 + rnd.uniform(-0.3, 0.3)
+        top = Vector((math.cos(a) * rnd.uniform(0.18, 0.38),
+                      math.sin(a) * rnd.uniform(0.18, 0.38), rnd.uniform(0.35, 0.62)))
+        P.tube((0, 0, 0.0), top, 0.035, 0.012, seg=6)
+    if pink:
+        lm = ("blossom_deep", "blossom_rose", "blossom_pale", "leaf", "leaf_bright")
+        lw = (2.2, 4.6, 2.0, 0.5, 0.3)
+    else:
+        lm = ("blossom_deep", "blossom_rose", "blossom_pale", "leaf_bright", "leaf")
+        lw = (0.8, 1.6, 0.6, 4.2, 2.2)
+    for k in range(105):
+        u = rnd.uniform(-0.25, 1.0)
+        th = rnd.uniform(0, math.tau)
+        rx = math.sqrt(max(0.0, 1 - u * u))
+        rad = rnd.uniform(0.45, 0.95)
+        px = math.cos(th) * rx * rad * 0.64
+        py = math.sin(th) * rx * rad * 0.64
+        pz = 0.36 + u * rad * 0.44
+        out = Vector((px, py, (pz - 0.30) * 1.2))
+        if out.length < 1e-4:
+            out = Vector((0, 0, 1))
+        out.normalize()
+        nrm = (out * 0.6 + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.2, 1))) * 0.4).normalized()
+        d = nrm.cross(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))))
+        if d.length < 1e-3:
+            d = Vector((1, 0, 0))
+        d = (d.normalized() + Vector((0, 0, -0.25))).normalized()
+        side = d.cross(nrm)
+        if side.length < 1e-3:
+            side = Vector((0, 1, 0))
+        ln = rnd.uniform(0.20, 0.34)
+        mat = rnd.choices(lm, weights=lw)[0]
+        _leaf(P.bm, mi[mat], (px, py, pz), d, side, ln, ln * rnd.uniform(0.55, 0.75), 0.03)
     return P.mesh()
 
 
 def build_trees():
-    trunk = tree_trunk_mesh()
-    rnd = random.Random(303)
     trees = [(-8.4, 3.6, 1.16, 0.3), (8.6, 1.2, 1.10, 1.9), (-9.6, -4.4, 1.22, 2.7),
              (9.4, -7.2, 1.14, 0.9), (-15.2, -14.5, 1.30, 4.0), (15.0, -16.5, 1.26, 5.1),
              (-13.8, 9.4, 1.20, 1.2), (14.4, 6.6, 1.18, 3.3), (-19.8, -4.0, 1.30, 2.2),
              (19.2, -5.2, 1.30, 0.7)]
     for ti, (tx, ty, sca, rz) in enumerate(trees):
         gz = ground_z(tx, ty) - 0.05
-        inst(trunk, "MapleTrunk_%02d" % (ti + 1), COL_TREES, (tx, ty, gz), rot_z=rz, scale=sca)
-        # canopy: a cloud of small blossom clusters in a flattened ellipsoid
-        crown = (tx, ty, gz + 5.45 * sca)
-        C = Part("MapleCanopy_%02d" % (ti + 1), ["blossom_deep", "blossom_rose", "blossom_pale"])
-        n_blobs = 92 if ti < 4 else 62
-        for b in range(n_blobs):
-            u = rnd.uniform(-1.0, 1.0)
-            th = rnd.uniform(0.0, math.tau)
-            rad = 0.30 + 0.70 * rnd.random() ** 0.45
-            rxz = math.sqrt(max(0.0, 1.0 - u * u))
-            bx = crown[0] + math.cos(th) * rxz * rad * 2.75 * sca
-            by = crown[1] + math.sin(th) * rxz * rad * 2.35 * sca
-            bz = crown[2] + u * rad * 1.55 * sca + 0.12 * sca
-            r = rnd.uniform(0.25, 0.52) * sca
-            tone = rnd.choices(("blossom_deep", "blossom_rose", "blossom_pale"), weights=(2.3, 4.8, 1.9))[0]
-            C.soft().use(tone)
-            C.sphere(r, (bx, by, bz),
-                     scale=(rnd.uniform(1.0, 1.26), rnd.uniform(0.95, 1.2), rnd.uniform(0.85, 1.12)),
-                     rot=(rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), rnd.uniform(0, 3.1)),
-                     seg=8, rings=6)
-        C.finish(COL_TREES)
-        # a couple of low blossom-laden shrubs under the tree
-        S = Part("MapleShrub_%02d" % (ti + 1), ["blossom_deep", "blossom_rose", "leaf"])
-        for b in range(4):
-            S.soft().use(rnd.choice(("blossom_deep", "blossom_rose", "leaf", "blossom_rose")))
-            S.sphere(rnd.uniform(0.35, 0.6),
-                     (tx + rnd.uniform(-2.2, 2.2), ty + rnd.uniform(-1.8, 1.8), gz + rnd.uniform(0.3, 0.55)),
-                     scale=(1.2, 1.1, 0.8), seg=10, rings=6)
-        S.finish(COL_TREES)
+        tree = maple_mesh("MapleTree_%02d" % (ti + 1), 900 + ti * 37)
+        inst(tree, "MapleTree_%02d" % (ti + 1), COL_TREES, (tx, ty, gz), rot_z=rz, scale=sca)
+
+    # low blossom-laden shrubs under the maples
+    rnd = random.Random(303)
+    shrub_pink = shrub_mesh("MapleShrubPink", 611, True)
+    shrub_green = shrub_mesh("MapleShrubGreen", 733, False)
+    for ti, (tx, ty, sca, rz) in enumerate(trees):
+        placed, tries = 0, 0
+        while placed < 4 and tries < 40:
+            tries += 1
+            wx = tx + rnd.uniform(-2.6, 2.6)
+            wy = ty + rnd.uniform(-2.4, 2.4)
+            if abs(wx) < 3.0 and wy > -10.6:
+                continue
+            if -33.0 < wy < -10.8 and abs(wx) < stair_w(max(0, min(39, int((-11.0 - wy) / STAIR_RUN)))) * 0.5 + 1.6:
+                continue
+            mesh = shrub_pink if rnd.random() < 0.72 else shrub_green
+            inst(mesh, "MapleShrub_%02d_%d" % (ti + 1, placed + 1), COL_TREES,
+                 (wx, wy, ground_z(wx, wy)), rot_z=rnd.uniform(0, math.tau),
+                 scale=rnd.uniform(0.7, 1.15))
+            placed += 1
+
+    # fallen petals drift under the maples
+    PM = Part("MaplePetals", ["blossom_deep", "blossom_rose", "blossom_pale"])
+    prnd = random.Random(4141)
+    for (tx, ty, sca, rz) in trees:
+        for k in range(70):
+            a = prnd.uniform(0, math.tau)
+            r = prnd.uniform(0.5, 4.6) * sca
+            px, py = tx + math.cos(a) * r, ty + math.sin(a) * r
+            pz = ground_z(px, py) + 0.018
+            if -33.0 < py < -10.8 and abs(px) < stair_w(max(0, min(39, int((-11.0 - py) / STAIR_RUN)))) * 0.5 + 0.9:
+                continue
+            ln = prnd.uniform(0.07, 0.14)
+            wd = ln * prnd.uniform(0.55, 0.8)
+            ang = prnd.uniform(0, math.tau)
+            d = Vector((math.cos(ang), math.sin(ang), 0))
+            s = Vector((-math.sin(ang), math.cos(ang), 0))
+            c = Vector((px, py, pz))
+            vs = [PM.bm.verts.new(p) for p in (c - d * ln * 0.5, c - s * wd * 0.5,
+                                                c + d * ln * 0.5, c + s * wd * 0.5)]
+            f = PM.bm.faces.new(vs)
+            f.material_index = prnd.choices((0, 1, 2), weights=(2.0, 4.6, 2.4))[0]
+            f.smooth = False
+    PM.finish(COL_TREES)
 
 
 # ------------------------------------------------------------------ rocks & jizo
@@ -1129,11 +1348,11 @@ def build_moon():
 # ------------------------------------------------------------------ camera / render
 def build_camera():
     cam_data = bpy.data.cameras.new("NightWalkCam")
-    cam_data.lens = 24.0
+    cam_data.lens = 21.0
     cam_data.sensor_width = 36.0
     cam = bpy.data.objects.new("NightWalkCam", cam_data)
-    cam.location = (0.7, 11.0, 2.15)
-    target = Vector((-0.2, -25.5, 6.0))
+    cam.location = (6.0, 20.0, 9.5)
+    target = Vector((0.0, -30.0, 10.5))
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     COL_CAMERA.objects.link(cam)
     sc.camera = cam
