@@ -119,51 +119,37 @@ function init(stage, canvas) {
   scene.add(ring);
 
   /* -------------------------------------------------------- 5 · the lantern
-     A tōrō built from five primitives, standing where a guard would keep it.
-     Clicking it relights the court — the one gesture in the chapter. */
+     The tōrō is authored in Blender (scripts/blender/build-night-scene.py) and
+     exported from the same palette as the walk scene. Clicking it relights the
+     court — the one gesture in the chapter. */
   const lantern = new THREE.Group();
   lantern.name = 'Lantern';
   lantern.position.set(0.6, 0, 0.5);
-
-  const iron = new THREE.MeshStandardMaterial({ color: 0x10151c, roughness: 0.86, metalness: 0.15 });
-  const glow = new THREE.MeshStandardMaterial({
-    color: 0x140a06,
-    emissive: new THREE.Color(0xff7a3c),
-    emissiveIntensity: 2.4,
-    roughness: 0.5,
-  });
-
-  const addPart = (geometry, material, y, rotY = 0) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.y = y;
-    mesh.rotation.y = rotY;
-    mesh.castShadow = true;
-    lantern.add(mesh);
-    return mesh;
-  };
-
-  addPart(new THREE.BoxGeometry(0.26, 0.09, 0.26), iron, 0.045);
-  addPart(new THREE.CylinderGeometry(0.045, 0.055, 0.34, 12), iron, 0.26);
-
-  /* The firebox is four corner posts, not a box: a solid one buries the
-     glowing pane and the lantern reads as a black chimney. */
-  const post = new THREE.BoxGeometry(0.035, 0.23, 0.035);
-  for (const [px, pz] of [[-0.115, -0.115], [0.115, -0.115], [0.115, 0.115], [-0.115, 0.115]]) {
-    const corner = addPart(post, iron, 0.54);
-    corner.position.x = px;
-    corner.position.z = pz;
-  }
-  addPart(new THREE.BoxGeometry(0.25, 0.025, 0.25), iron, 0.425);
-  const lamp = addPart(new THREE.BoxGeometry(0.155, 0.15, 0.155), glow, 0.545);
-  lamp.name = 'Lamp';
-  lamp.castShadow = false;
-  addPart(new THREE.ConeGeometry(0.25, 0.17, 4), iron, 0.755, Math.PI / 4);
   scene.add(lantern);
+
+  let glow = null;
+  new GLTFLoader()
+    .loadAsync(new URL('./toro.glb', import.meta.url).href)
+    .then((gltf) => {
+      const toro = gltf.scene;
+      toro.scale.setScalar(0.34); // Blender authors it at 2.33 m; the diorama wants 0.8 m
+      toro.traverse((node) => {
+        if (!node.isMesh) return;
+        node.castShadow = true;
+        for (const m of Array.isArray(node.material) ? node.material : [node.material]) {
+          if (m.name !== 'KAGE_paper') continue;
+          m.emissiveIntensity = 2.4; // the GLB ships at 4.2 for the walk scene
+          glow = m;
+        }
+      });
+      lantern.add(toro);
+    })
+    .catch((err) => console.warn('[watch] toro failed to load', err));
 
   /* short range on purpose: the lantern lights the stone around it and gilds
      one side of the guard, and is not allowed to become the key light */
   const lanternLight = new THREE.PointLight(0xff8a4c, 3.0, 2.2, 2);
-  lanternLight.position.set(0.6, 0.62, 0.5);
+  lanternLight.position.set(0.6, 0.55, 0.5);
   scene.add(lanternLight);
 
   /* ------------------------------------------------------ 6 · the sentinel
@@ -217,7 +203,7 @@ function init(stage, canvas) {
     const box = canvas.getBoundingClientRect();
     pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    return raycaster.intersectObjects(lantern.children, false).length > 0;
+    return raycaster.intersectObjects(lantern.children, true).length > 0;
   };
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -265,7 +251,7 @@ function init(stage, canvas) {
 
     lit += (litTarget - lit) * Math.min(1, dt * 6);
     lanternLight.intensity = 3.0 * lit;
-    glow.emissiveIntensity = 0.08 + 2.4 * lit;
+    if (glow) glow.emissiveIntensity = 0.08 + 2.4 * lit;
     ring.material.opacity = 0.04 + 0.18 * lit;
 
     /* a watch flame never holds still */

@@ -1,0 +1,1226 @@
+"""
+Builds the KAGE Night Temple — the whole walk-mode environment as a live
+Blender scene, in a new scene called "KAGE Night Temple" (the reader's own
+default Scene with Cube/Light/Camera is left alone).
+
+Run headless:
+  blender -b -P scripts/blender/build-night-scene.py
+
+Or in a live session (e.g. through the Blender MCP execute code tool):
+  exec(compile(open("scripts/blender/build-night-scene.py").read(),
+               "build-night-scene.py", "exec"))
+
+Layout matches the game's coordinates: Blender X = game x, Blender Y = game z,
+Blender Z = game y-up. The court is +Y, the stairs climb toward -Y (from -11 to
+-33), and the hall sits at Y = -44 on the 7 m podium. Saves the scene to
+scripts/blender/kage-night.blend and writes a tally to stdout.
+"""
+import math
+import os
+import random
+
+import bmesh
+import bpy
+from mathutils import Euler, Matrix, Vector
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BLEND_OUT = os.path.join(ROOT, "scripts/blender/kage-night.blend")
+SENTINEL_GLB = os.path.join(ROOT, "public/landing-pages/watch/sentinel.glb")
+TORO_GLB = os.path.join(ROOT, "public/landing-pages/watch/toro.glb")
+SCENE_NAME = "KAGE Night Temple"
+
+random.seed(19)
+
+# ------------------------------------------------------------------ scratch scene
+sc = bpy.data.scenes.get(SCENE_NAME)
+if sc is not None:
+    for ob in list(sc.objects):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    for col in list(sc.collection.children):
+        bpy.data.collections.remove(col)
+else:
+    sc = bpy.data.scenes.new(SCENE_NAME)
+if bpy.context.window:
+    bpy.context.window.scene = sc
+sc.frame_start = 1
+sc.frame_end = 1
+
+# drop any orphaned data from a previous build
+try:
+    bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
+except Exception:
+    pass
+
+
+def collection(name):
+    col = bpy.data.collections.new(name)
+    sc.collection.children.link(col)
+    return col
+
+
+COL_GROUND = collection("01 · Court & Path")
+COL_TORII = collection("02 · Torii Gate")
+COL_STAIRS = collection("03 · Stairs")
+COL_LANTERNS = collection("04 · Lanterns")
+COL_TEMPLE = collection("05 · Temple Hall")
+COL_TREES = collection("06 · Maples")
+COL_FLORA = collection("07 · Rocks & Flora")
+COL_SENTINEL = collection("08 · Sentinel")
+COL_LIGHT = collection("09 · Lights")
+COL_CAMERA = collection("10 · Camera")
+
+# -------------------------------------------------------------------- palette
+def srgb(c):
+    c = c / 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def rgba(hex_color, a=1.0):
+    h = hex_color.lstrip("#")
+    return (srgb(int(h[0:2], 16)), srgb(int(h[2:4], 16)), srgb(int(h[4:6], 16)), a)
+
+
+# name: (hex, roughness, metallic, emission hex or None, emission strength)
+PALETTE = {
+    "ground":       ("#1c2a22", 0.96, 0.00, None, 0),
+    "moss":         ("#33603a", 0.95, 0.00, None, 0),
+    "moss_dark":    ("#1f3726", 0.95, 0.00, None, 0),
+    "stone":        ("#6d7983", 0.82, 0.02, None, 0),
+    "stone_light":  ("#828e96", 0.80, 0.02, None, 0),
+    "stone_dark":   ("#4c565d", 0.86, 0.02, None, 0),
+    "stone_warm":   ("#71695f", 0.84, 0.02, None, 0),
+    "vermillion":   ("#b53024", 0.46, 0.06, None, 0),
+    "vermilion_dk": ("#5a1a16", 0.55, 0.05, None, 0),
+    "charcoal":     ("#1c2126", 0.62, 0.10, None, 0),
+    "timber":       ("#3a2c24", 0.86, 0.02, None, 0),
+    "timber_warm":  ("#5a4334", 0.82, 0.02, None, 0),
+    "brass":        ("#b58a3e", 0.30, 0.85, None, 0),
+    "copper":       ("#547a70", 0.46, 0.62, None, 0),
+    "iron":         ("#15191d", 0.52, 0.60, None, 0),
+    "paper":        ("#ffc27a", 0.55, 0.00, "#ff9a44", 4.2),
+    "paper_soft":   ("#ffb86e", 0.55, 0.00, "#ff8f3c", 2.4),
+    "bark":         ("#2a201c", 0.92, 0.00, None, 0),
+    "blossom_deep": ("#8c2c40", 0.78, 0.00, None, 0),
+    "blossom_rose": ("#c95c72", 0.74, 0.00, None, 0),
+    "blossom_pale": ("#dd94a2", 0.72, 0.00, None, 0),
+    "leaf":         ("#2d5a43", 0.86, 0.00, None, 0),
+    "leaf_bright":  ("#3e7a58", 0.84, 0.00, None, 0),
+    "lily":         ("#d81f36", 0.58, 0.00, "#c2101f", 0.55),
+    "lily_core":    ("#f7d36a", 0.50, 0.00, "#ffc24d", 1.2),
+    "moon":         ("#f08a90", 0.80, 0.00, "#ff6d74", 2.6),
+    "firefly":      ("#d8ffb4", 0.50, 0.00, "#bfffa0", 6.0),
+}
+
+MATS = {}
+
+
+def mat(name):
+    if name in MATS:
+        return MATS[name]
+    hexcol, rough, metal, emit, estr = PALETTE[name]
+    m = bpy.data.materials.new("KAGE_" + name)
+    m.use_nodes = True
+    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = rgba(hexcol)
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    if emit:
+        bsdf.inputs["Emission Color"].default_value = rgba(emit)
+        bsdf.inputs["Emission Strength"].default_value = estr
+    m.diffuse_color = rgba(hexcol)
+    MATS[name] = m
+    return m
+
+
+# ------------------------------------------------------------------ mesh builder
+class Part:
+    """One bmesh with named material slots; faces keep per-face smooth flags."""
+
+    def __init__(self, name, mat_names):
+        self.name = name
+        self.mat_names = list(mat_names)
+        self.bm = bmesh.new()
+        self.slot = 0
+        self.smooth = True
+
+    def use(self, name):
+        self.slot = self.mat_names.index(name)
+        return self
+
+    def flat(self):
+        self.smooth = False
+        return self
+
+    def soft(self):
+        self.smooth = True
+        return self
+
+    def _tag(self, n0):
+        self.bm.faces.ensure_lookup_table()
+        for f in self.bm.faces[n0:]:
+            f.material_index = self.slot
+            f.smooth = self.smooth
+
+    # ---- primitives -------------------------------------------------------
+    def box(self, size, loc=(0, 0, 0), rot=(0, 0, 0)):
+        n0 = len(self.bm.faces)
+        m = (Matrix.Translation(loc) @ Euler(rot, "XYZ").to_matrix().to_4x4()
+             @ Matrix.Diagonal((size[0], size[1], size[2], 1.0)))
+        bmesh.ops.create_cube(self.bm, size=1.0, matrix=m)
+        self._tag(n0)
+
+    def cyl(self, r_bot, r_top, h, loc=(0, 0, 0), rot=(0, 0, 0), seg=16):
+        n0 = len(self.bm.faces)
+        m = Matrix.Translation(loc) @ Euler(rot, "XYZ").to_matrix().to_4x4()
+        bmesh.ops.create_cone(self.bm, cap_ends=True, cap_tris=False, segments=seg,
+                              radius1=r_bot, radius2=r_top, depth=h, matrix=m)
+        self._tag(n0)
+
+    def sphere(self, r, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), seg=14, rings=9):
+        n0 = len(self.bm.faces)
+        m = (Matrix.Translation(loc) @ Euler(rot, "XYZ").to_matrix().to_4x4()
+             @ Matrix.Diagonal((scale[0], scale[1], scale[2], 1.0)))
+        bmesh.ops.create_uvsphere(self.bm, u_segments=seg, v_segments=rings, radius=r, matrix=m)
+        self._tag(n0)
+
+    def tube(self, a, b, r0, r1, seg=10):
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        if d.length < 1e-6:
+            return
+        n0 = len(self.bm.faces)
+        q = d.to_track_quat("Z", "Y")
+        m = Matrix.Translation((a + b) * 0.5) @ q.to_matrix().to_4x4()
+        bmesh.ops.create_cone(self.bm, cap_ends=True, cap_tris=False, segments=seg,
+                              radius1=r0, radius2=r1, depth=d.length, matrix=m)
+        self._tag(n0)
+
+    def lathe(self, profile, seg=24, loc=(0, 0, 0), rot=(0, 0, 0), cap_bottom=True, cap_top=True):
+        nv0 = len(self.bm.verts)
+        nf0 = len(self.bm.faces)
+        rings = []
+        for r, z in profile:
+            ring = []
+            for i in range(seg):
+                a = math.tau * i / seg
+                ring.append(self.bm.verts.new((math.cos(a) * r, math.sin(a) * r, z)))
+            rings.append(ring)
+        for a, b in zip(rings, rings[1:]):
+            for i in range(seg):
+                j = (i + 1) % seg
+                # explicit uv winding: handle profile going up or down
+                self.bm.faces.new((a[i], a[j], b[j], b[i]))
+        if cap_bottom:
+            self.bm.faces.new(list(reversed(rings[0])))
+        if cap_top:
+            self.bm.faces.new(rings[-1])
+        self.bm.verts.ensure_lookup_table()
+        m = Matrix.Translation(loc) @ Euler(rot, "XYZ").to_matrix().to_4x4()
+        bmesh.ops.transform(self.bm, matrix=m, verts=self.bm.verts[nv0:])
+        self._tag(nf0)
+
+    def curved_beam(self, x0, x1, yc, zc, half_h, half_d, lift, power=2.4, segs=36):
+        n0 = len(self.bm.faces)
+        hx = max(abs(x0), abs(x1))
+        rows = []
+        for i in range(segs + 1):
+            x = x0 + (x1 - x0) * i / segs
+            z = zc + lift * (abs(x) / hx) ** power
+            rows.append([
+                self.bm.verts.new((x, yc - half_d, z - half_h)),
+                self.bm.verts.new((x, yc + half_d, z - half_h)),
+                self.bm.verts.new((x, yc + half_d, z + half_h)),
+                self.bm.verts.new((x, yc - half_d, z + half_h)),
+            ])
+        for i in range(segs):
+            for k in range(4):
+                self.bm.faces.new((rows[i][k], rows[i][(k + 1) % 4],
+                                   rows[i + 1][(k + 1) % 4], rows[i + 1][k]))
+        self.bm.faces.new(list(reversed(rows[0])))
+        self.bm.faces.new(rows[-1])
+        self._tag(n0)
+
+    # ---- output -----------------------------------------------------------
+    def mesh(self):
+        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        me = bpy.data.meshes.new(self.name)
+        self.bm.to_mesh(me)
+        self.bm.free()
+        for name in self.mat_names:
+            me.materials.append(mat(name))
+        return me
+
+    def finish(self, col, loc=(0, 0, 0), rot_z=0.0, scale=1.0):
+        me = self.mesh()
+        ob = bpy.data.objects.new(self.name, me)
+        ob.location = loc
+        ob.rotation_euler = (0, 0, rot_z)
+        ob.scale = (scale, scale, scale) if isinstance(scale, (int, float)) else scale
+        col.objects.link(ob)
+        return ob
+
+
+def inst(mesh, name, col, loc, rot_z=0.0, scale=1.0, tilt=(0.0, 0.0)):
+    ob = bpy.data.objects.new(name, mesh)
+    ob.location = loc
+    ob.rotation_euler = (tilt[0], tilt[1], rot_z)
+    ob.scale = (scale, scale, scale) if isinstance(scale, (int, float)) else scale
+    col.objects.link(ob)
+    return ob
+
+
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3.0 - 2.0 * t)
+
+
+# ------------------------------------------------------------------ terrain
+def ground_z(x, y):
+    ax = abs(x)
+    if y > -10.8:
+        z = 0.0
+        if ax > 8.0:
+            k = smooth(min(1.0, (ax - 8.0) / 10.0))
+            z += k * (0.85 + 0.30 * math.sin(x * 0.35 + 1.0) * math.cos(y * 0.28))
+            z += smooth(min(1.0, max(0.0, ax - 16.0) / 10.0)) * 1.5
+        return z
+    if y > -33.0:
+        t = (-10.8 - y) / 22.2
+        rise = 7.0 * smooth(t)
+        if ax <= 5.4:
+            return 0.0
+        z = rise * smooth(min(1.0, (ax - 5.4) / 3.6))
+    else:
+        z = 7.0 * (1.0 - smooth(max(0.0, ax - 9.5) / 6.0))
+    if ax > 10.0 and y > -34.0:
+        k = smooth(min(1.0, (ax - 10.0) / 12.0))
+        z += k * (0.55 + 0.25 * math.sin(x * 0.32) * math.cos(y * 0.26))
+    return z
+
+
+def build_ground():
+    P = Part("CourtTerrain", ["ground"])
+    bm = P.bm
+    X0, X1, Y0, Y1, STEP = -44.0, 44.0, -72.0, 44.0, 0.8
+    nx = int((X1 - X0) / STEP) + 1
+    ny = int((Y1 - Y0) / STEP) + 1
+    grid = []
+    for iy in range(ny):
+        y = Y0 + iy * STEP
+        row = []
+        for ix in range(nx):
+            x = X0 + ix * STEP
+            row.append(bm.verts.new((x, y, ground_z(x, y))))
+        grid.append(row)
+    for iy in range(ny - 1):
+        for ix in range(nx - 1):
+            bm.faces.new((grid[iy][ix], grid[iy][ix + 1],
+                          grid[iy + 1][ix + 1], grid[iy + 1][ix]))
+    P.soft().use("ground").finish(COL_GROUND)
+
+
+# ------------------------------------------------------------------ stone path
+def build_path():
+    P = Part("SteppingSlabs", ["stone", "stone_dark", "stone_warm"])
+    rnd = random.Random(41)
+    cols = (-1.62, -0.54, 0.54, 1.62)
+    y = 12.9
+    row = 0
+    while y > -9.8:
+        for cx in cols:
+            w = 1.02 + (rnd.random() - 0.5) * 0.06
+            d = 0.92 + rnd.uniform(-0.05, 0.05)
+            px = cx + rnd.uniform(-0.025, 0.025) + (0.05 if row % 2 else 0.0) * 0
+            py = y + rnd.uniform(-0.03, 0.03)
+            top = 0.052 + rnd.uniform(-0.006, 0.006)
+            P.flat().use(rnd.choice(("stone", "stone", "stone_dark", "stone_warm")))
+            P.box((w, d, 0.10), (px, py, top - 0.05), rot=(0, 0, rnd.uniform(-0.02, 0.02)))
+        # curbs lining the avenue
+        for s in (-1, 1):
+            P.flat().use(rnd.choice(("stone_dark", "stone_warm", "stone")))
+            P.box((0.36 + rnd.random() * 0.08, 0.98 + rnd.random() * 0.10, 0.20),
+                  (s * 2.46 + rnd.uniform(-0.03, 0.03), y + rnd.uniform(-0.04, 0.04), 0.085),
+                  rot=(0, 0, rnd.uniform(-0.02, 0.02)))
+        y -= 1.06
+        row += 1
+    P.finish(COL_GROUND)
+
+    # paved apron on the top landing, where the sentinel keeps his post
+    A = Part("LandingPavers", ["stone", "stone_dark", "stone_warm"])
+    rnd2 = random.Random(77)
+    for iy in range(7):
+        py = -33.25 - iy * 0.95
+        for ix in range(7):
+            px = -4.2 + ix * 1.4 + (0.35 if iy % 2 else 0.0) - 0.1
+            if abs(px) > 4.8:
+                continue
+            A.flat().use(rnd2.choice(("stone", "stone_dark", "stone_warm")))
+            A.box((1.34, 0.88, 0.09), (px, py, 7.008), rot=(0, 0, rnd2.uniform(-0.015, 0.015)))
+    A.finish(COL_GROUND)
+
+
+# ------------------------------------------------------------------ torii
+def build_torii():
+    Y = -8.6
+    P = Part("ToriiGate", ["vermillion", "charcoal", "brass", "stone_dark", "vermilion_dk"])
+    for sx in (-1, 1):
+        x = sx * 2.62
+        P.soft().use("stone_dark")
+        P.cyl(0.44, 0.38, 0.20, (x, Y, 0.10), seg=18)
+        P.use("vermillion")
+        P.cyl(0.30, 0.24, 6.2, (x, Y, 3.1), seg=20)
+        P.use("charcoal")
+        P.cyl(0.345, 0.345, 0.10, (x, Y, 0.24), seg=20)
+        P.cyl(0.335, 0.335, 0.10, (x, Y, 0.50), seg=20)
+        P.use("brass")
+        P.cyl(0.315, 0.315, 0.09, (x, Y, 4.98), seg=20)
+        P.cyl(0.315, 0.315, 0.07, (x, Y, 5.70), seg=20)
+    # tie beam
+    P.flat().use("vermillion")
+    P.box((7.6, 0.30, 0.38), (0, Y, 5.0))
+    P.flat().use("vermilion_dk")
+    for sx in (-1, 1):
+        P.box((0.10, 0.34, 0.42), (sx * 3.82, Y, 5.0))
+    # centre strut + hanging plaque facing the approaching walker (+Y)
+    P.flat().use("vermillion")
+    P.box((0.34, 0.28, 1.0), (0, Y, 5.66))
+    P.use("brass")
+    P.box((0.74, 0.10, 0.88), (0, Y + 0.20, 5.66))
+    P.use("charcoal")
+    P.box((0.52, 0.12, 0.62), (0, Y + 0.23, 5.66))
+    # curved shimaki + kasagi + dark roof cap, ends sweeping upward
+    P.soft().use("vermillion")
+    P.curved_beam(-4.45, 4.45, Y, 6.22, 0.17, 0.25, 0.30, power=2.4)
+    P.use("vermillion")
+    P.curved_beam(-5.0, 5.0, Y, 6.58, 0.22, 0.34, 0.42, power=2.5)
+    P.use("charcoal")
+    P.curved_beam(-5.15, 5.15, Y, 6.84, 0.075, 0.44, 0.46, power=2.5)
+    for sx in (-1, 1):
+        P.use("vermilion_dk")
+        P.box((0.16, 0.72, 0.30), (sx * 5.12, Y, 7.32))
+    P.finish(COL_TORII)
+
+
+# ------------------------------------------------------------------ stairs
+STAIR_Z0 = -11.0
+STAIR_RUN = 0.55
+STAIR_STEPS = 40
+STAIR_H = 7.0 / STAIR_STEPS
+
+
+def stair_w(i):
+    return 8.4 + (STAIR_STEPS - i) * 0.052
+
+
+def step_at(y):
+    return max(0.0, (STAIR_Z0 - y) / STAIR_RUN - 0.5)
+
+
+def cheek_top(y):
+    return (step_at(y) + 1.0) * STAIR_H + 0.45
+
+
+def cheek_x(y):
+    i = step_at(y)
+    return (8.4 + (STAIR_STEPS - i) * 0.052) / 2.0 + 0.42
+
+
+def build_giboshi(P, x, y, z, sca=1.0):
+    P.soft().use("brass")
+    prof = [(0.001, 0.0), (0.145, 0.0), (0.15, 0.03), (0.09, 0.06), (0.085, 0.10),
+            (0.145, 0.16), (0.155, 0.22), (0.12, 0.29), (0.06, 0.35), (0.018, 0.41), (0.002, 0.45)]
+    P.lathe([(r * sca, z + h * sca) for r, h in prof], seg=16, loc=(x, y, z))
+
+
+def build_stairs():
+    # ---- treads as ashlar blocks with bullnose lips
+    rnd = random.Random(9137)
+    T = Part("StairTreads", ["stone", "stone_light", "stone_dark", "stone_warm"])
+    for i in range(STAIR_STEPS):
+        y_front = STAIR_Z0 - i * STAIR_RUN
+        z_top = (i + 1) * STAIR_H
+        w = stair_w(i)
+        blocks = 5 if i % 2 == 0 else 6
+        bw = (w - 0.10) / blocks
+        for b in range(blocks):
+            bx = -w * 0.5 + 0.05 + (b + 0.5) * bw
+            T.flat().use(rnd.choice(("stone", "stone", "stone_light", "stone_dark", "stone_warm")))
+            T.box((bw - 0.018, STAIR_RUN + 0.02, STAIR_H - 0.004),
+                  (bx, y_front - STAIR_RUN * 0.5, z_top - STAIR_H * 0.5 - 0.006))
+            # lighter bullnose lip overhanging the riser
+            T.flat().use(rnd.choice(("stone_light", "stone", "stone_light")))
+            T.box((bw - 0.028, 0.055, 0.045),
+                  (bx, y_front + 0.012, z_top - 0.028))
+        # raised outer drainage curbs
+        for s in (-1, 1):
+            T.flat().use("stone_dark")
+            T.box((0.09, STAIR_RUN + 0.02, 0.05),
+                  (s * (w * 0.5 - 0.045), y_front - STAIR_RUN * 0.5, z_top + 0.005))
+    T.finish(COL_STAIRS)
+
+    # ---- stepped cheek walls with chamfered copings
+    C = Part("StairCheeks", ["stone_dark", "stone", "stone_warm", "moss"])
+    for p in range(STAIR_STEPS // 2):
+        i0 = p * 2
+        i1 = i0 + 1
+        y_start = STAIR_Z0 - i0 * STAIR_RUN + (0.08 if p == 0 else 0.0)
+        y_end = STAIR_Z0 - (i1 + 1) * STAIR_RUN
+        len_z = y_start - y_end
+        y_mid = (y_start + y_end) * 0.5
+        w_mid = stair_w(i0 + 0.5)
+        top = (i1 + 1) * STAIR_H + 0.42
+        bot = -0.22
+        h = top - bot
+        for s in (-1, 1):
+            cx = s * (w_mid * 0.5 + 0.42)
+            C.flat().use("stone_dark" if (p + (s > 0)) % 2 else "stone")
+            C.box((0.82, len_z + 0.02, h), (cx, y_mid, bot + h * 0.5))
+            C.flat().use("stone" if (p + (s > 0)) % 2 else "stone_warm")
+            C.box((0.96, len_z + 0.04, 0.10), (cx, y_mid, top + 0.03))
+            # moss creeping over the coping at the riser seam
+            if rnd.random() < 0.55:
+                C.soft().use("moss")
+                C.sphere(0.20, (cx + rnd.uniform(-0.25, 0.25), y_start - 0.12, top + 0.07),
+                         scale=(1.3, 0.75, 0.28), seg=10, rings=6)
+    C.finish(COL_STAIRS)
+
+    # ---- newel posts: stone piers + vermilion shafts + brass giboshi
+    N = Part("StairNewels", ["stone", "stone_dark", "vermillion", "brass", "vermilion_dk"])
+    for nz in (-11.0, -22.0, -33.0):
+        n_top = 7.0 + 0.45 if nz == -33.0 else cheek_top(nz)
+        n_x = cheek_x(nz)
+        for s in (-1, 1):
+            x = s * n_x
+            N.flat().use("stone_dark")
+            N.box((0.92, 0.92, n_top + 0.30), (x, nz, (n_top + 0.30) * 0.5 - 0.30))
+            N.flat().use("stone")
+            N.box((1.02, 1.02, 0.10), (x, nz, n_top + 0.03))
+            N.soft().use("vermillion")
+            N.cyl(0.135, 0.115, 0.88, (x, nz, n_top + 0.08 + 0.44), seg=16)
+            N.use("brass")
+            N.cyl(0.155, 0.155, 0.07, (x, nz, n_top + 0.12), seg=16)
+            build_giboshi(N, x, nz, n_top + 0.96, 1.0)
+    N.finish(COL_STAIRS)
+
+
+# ------------------------------------------------------------------ toro lantern
+def toro_mesh():
+    P = Part("ToroLantern", ["stone", "stone_dark", "charcoal", "paper", "timber", "brass"])
+    P.soft().use("stone_dark")
+    P.cyl(0.54, 0.44, 0.14, (0, 0, 0.07), seg=6)
+    P.use("stone")
+    P.cyl(0.42, 0.27, 0.13, (0, 0, 0.205), seg=6)
+    P.use("stone")
+    P.cyl(0.185, 0.155, 0.70, (0, 0, 0.62), seg=16)
+    P.cyl(0.215, 0.215, 0.055, (0, 0, 0.60), seg=16)
+    P.cyl(0.205, 0.19, 0.065, (0, 0, 1.005), seg=16)
+    # lotus platform
+    P.cyl(0.22, 0.42, 0.11, (0, 0, 1.085), seg=6)
+    P.cyl(0.45, 0.42, 0.055, (0, 0, 1.17), seg=6)
+    # firebox: dark hex frames, luminous core, six corner posts
+    P.flat().soft().use("stone_dark")
+    P.cyl(0.31, 0.30, 0.055, (0, 0, 1.225), seg=6)
+    P.cyl(0.30, 0.32, 0.055, (0, 0, 1.685), seg=6)
+    P.soft().use("paper")
+    P.cyl(0.255, 0.255, 0.41, (0, 0, 1.45), seg=6)
+    P.flat().use("timber")
+    for k in range(6):
+        a = math.tau * k / 6.0
+        P.box((0.062, 0.062, 0.45), (math.cos(a) * 0.295, math.sin(a) * 0.295, 1.45),
+              rot=(0, 0, a))
+    # thin lattice bands across the panes
+    P.use("charcoal")
+    for k in range(6):
+        a = math.tau * k / 6.0
+        P.box((0.022, 0.022, 0.41), (math.cos(a + math.pi / 6) * 0.262,
+                                      math.sin(a + math.pi / 6) * 0.262, 1.45),
+              rot=(0, 0, a + math.pi / 6))
+    # swooping hex roof + upturned corner tips
+    P.soft().use("charcoal")
+    P.lathe([(0.70, 1.695), (0.65, 1.725), (0.50, 1.80), (0.34, 1.885),
+             (0.19, 1.965), (0.10, 2.01), (0.075, 2.03)], seg=6)
+    for k in range(6):
+        a = math.tau * k / 6.0
+        P.tube((math.cos(a) * 0.56, math.sin(a) * 0.56, 1.71),
+               (math.cos(a) * 0.80, math.sin(a) * 0.80, 1.82), 0.042, 0.016, seg=6)
+    P.soft().use("stone_dark")
+    P.lathe([(0.085, 2.02), (0.12, 2.06), (0.10, 2.11), (0.058, 2.18),
+             (0.03, 2.25), (0.008, 2.33)], seg=12)
+    return P.mesh()
+
+
+# ------------------------------------------------------------------ street lamp
+def lamp_mesh():
+    P = Part("StreetLamp", ["stone", "stone_dark", "timber", "copper", "brass", "paper", "charcoal", "iron"])
+    P.flat().use("stone_dark")
+    P.box((0.60, 0.60, 0.26), (0, 0, 0.13))
+    P.use("stone")
+    P.box((0.48, 0.48, 0.12), (0, 0, 0.32))
+    P.use("timber")
+    P.box((0.17, 0.17, 1.98), (0, 0, 1.35))
+    P.use("brass")
+    P.box((0.21, 0.21, 0.07), (0, 0, 1.02))
+    P.box((0.21, 0.21, 0.07), (0, 0, 2.04))
+    # firebox
+    P.flat().use("charcoal")
+    P.box((0.50, 0.50, 0.06), (0, 0, 2.13))
+    P.soft().use("paper")
+    P.box((0.30, 0.30, 0.38), (0, 0, 2.36))
+    P.flat().use("timber")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            P.box((0.045, 0.045, 0.42), (sx * 0.17, sy * 0.17, 2.36))
+    P.use("charcoal")
+    for sy in (-1, 1):
+        P.box((0.34, 0.014, 0.016), (0, sy * 0.156, 2.36))
+        P.box((0.014, 0.34, 0.016), (sy * 0.156, 0, 2.36))
+    P.box((0.50, 0.50, 0.06), (0, 0, 2.58))
+    # copper roof with upturned corners
+    P.soft().use("copper")
+    P.lathe([(0.74, 2.60), (0.67, 2.64), (0.47, 2.75), (0.29, 2.87),
+             (0.14, 2.97), (0.06, 3.03)], seg=4, rot=(0, 0, math.pi / 4))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            P.tube((sx * 0.44, sy * 0.44, 2.63), (sx * 0.60, sy * 0.60, 2.79), 0.045, 0.018, seg=6)
+            # small hanging brass bell under each eave corner
+            P.use("brass")
+            P.cyl(0.045, 0.028, 0.075, (sx * 0.46, sy * 0.46, 2.53), seg=8)
+            P.sphere(0.018, (sx * 0.46, sy * 0.46, 2.485), seg=8, rings=5)
+            P.use("copper")
+    P.soft().use("brass")
+    P.lathe([(0.05, 3.015), (0.09, 3.05), (0.07, 3.11), (0.035, 3.17), (0.008, 3.25)], seg=10)
+    return P.mesh()
+
+
+TORO_MESH = None
+
+
+def build_lanterns():
+    global TORO_MESH
+    toro = TORO_MESH = toro_mesh()
+    # lanterns in world coordinates, scale, and where their light sits
+    toro_spots = [
+        (7.4, -7.0, 1.10, 0.35),
+        (-7.6, -5.2, 1.00, -0.30),
+        (cheek_x(-14.4), -14.4, 0.86, 0.0),
+        (-cheek_x(-14.4), -14.4, 0.86, 0.0),
+        (cheek_x(-23.5), -23.5, 0.90, 0.0),
+        (-cheek_x(-23.5), -23.5, 0.90, 0.0),
+    ]
+    for idx, (x, y, s, rz) in enumerate(toro_spots):
+        if abs(y + 14.4) < 0.01 or abs(y + 23.5) < 0.01:
+            z = cheek_top(y) + 0.02
+        else:
+            z = ground_z(x, y)
+        inst(toro, "Toro_%02d" % (idx + 1), COL_LANTERNS, (x, y, z), rot_z=rz, scale=s)
+        add_point("ToroLight_%02d" % (idx + 1), (x, y, z + 1.46 * s), 55.0, (1.0, 0.50, 0.20), 0.22)
+
+    lamp = lamp_mesh()
+    lamp_spots = [(-2.95, 10.2), (2.95, 10.2), (-2.95, 3.2), (2.95, 3.2),
+                  (-2.95, -3.8), (2.95, -3.8)]
+    for idx, (x, y) in enumerate(lamp_spots):
+        z = ground_z(x, y)
+        inst(lamp, "StreetLamp_%02d" % (idx + 1), COL_LANTERNS, (x, y, z),
+             rot_z=0.0 if x < 0 else math.pi, scale=1.0)
+        add_point("LampLight_%02d" % (idx + 1), (x, y, z + 2.36), 46.0, (1.0, 0.56, 0.24), 0.24)
+
+
+# ------------------------------------------------------------------ temple hall
+def roof_mesh(name, cx, cy, z0, a, b, h, upturn, thick=0.17, nx=30, ny=12):
+    P = Part(name, ["charcoal"])
+    bm = P.bm
+    r = max(0.0, a - b)
+
+    def surf(u, v, off):
+        x = cx + u * a
+        y = cy + v * b
+        t = max(abs(v), max(0.0, abs(u) * a - r) / b)
+        t = min(1.0, t)
+        z = z0 + h * (1.0 - t) ** 0.72 + upturn * (t ** 4) * ((abs(u) * abs(v)) ** 1.6)
+        return Vector((x, y, z + off))
+
+    top = [[bm.verts.new(surf(-1 + 2 * ix / nx, -1 + 2 * iy / ny, 0.0))
+            for ix in range(nx + 1)] for iy in range(ny + 1)]
+    bot = [[bm.verts.new(surf(-1 + 2 * ix / nx, -1 + 2 * iy / ny, -thick))
+            for ix in range(nx + 1)] for iy in range(ny + 1)]
+    for iy in range(ny):
+        for ix in range(nx):
+            bm.faces.new((top[iy][ix], top[iy][ix + 1], top[iy + 1][ix + 1], top[iy + 1][ix]))
+            bm.faces.new((bot[iy][ix], bot[iy + 1][ix], bot[iy + 1][ix + 1], bot[iy][ix + 1]))
+    for ix in range(nx):
+        bm.faces.new((top[0][ix], bot[0][ix], bot[0][ix + 1], top[0][ix + 1]))
+        bm.faces.new((top[ny][ix], top[ny][ix + 1], bot[ny][ix + 1], bot[ny][ix]))
+    for iy in range(ny):
+        bm.faces.new((top[iy][0], top[iy + 1][0], bot[iy + 1][0], bot[iy][0]))
+        bm.faces.new((top[iy][nx], bot[iy][nx], bot[iy + 1][nx], top[iy + 1][nx]))
+    return P.finish(COL_TEMPLE), r
+
+
+def build_temple():
+    TY = -44.0
+    F = 7.0
+
+    # ---- platform, sill and walls
+    A = Part("TemplePlatform", ["stone_dark", "stone", "moss"])
+    A.flat().use("stone_dark")
+    A.box((17.0, 11.0, 0.78), (0, TY, 6.62))
+    A.use("stone")
+    A.box((17.4, 11.4, 0.14), (0, TY, 7.01))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            A.soft().use("moss")
+            A.sphere(0.34, (sx * 8.4, TY + sy * 5.2, 6.98), scale=(1.2, 1.2, 0.3), seg=10, rings=6)
+    A.finish(COL_TEMPLE)
+
+    H = Part("TempleHall", ["timber", "timber_warm", "vermilion_dk", "vermillion", "charcoal", "stone_warm"])
+    # stone sill + main body
+    H.flat().use("timber_warm")
+    H.box((14.8, 9.2, 0.36), (0, TY, F + 0.18))
+    H.use("timber")
+    H.box((13.6, 8.2, 4.9), (0, TY, F + 2.45))
+    # front colonnade
+    H.soft().use("vermilion_dk")
+    for i in range(6):
+        cx = -7.0 + i * 2.8
+        H.cyl(0.30, 0.26, 5.0, (cx, TY + 4.18, F + 2.5), seg=18)
+        H.use("stone_warm")
+        H.cyl(0.38, 0.36, 0.22, (cx, TY + 4.18, F + 0.24), seg=18)
+        H.use("vermilion_dk")
+    H.flat().use("timber")
+    H.box((14.4, 0.34, 0.42), (0, TY + 4.2, F + 4.85))
+    H.box((14.2, 0.28, 0.22), (0, TY + 4.2, F + 0.62))
+    # side corner posts
+    for sx in (-1, 1):
+        for dy in (-4.2, 4.2):
+            H.soft().use("vermilion_dk")
+            H.cyl(0.27, 0.24, 4.9, (sx * 6.85, TY + dy, F + 2.45), seg=16)
+
+    # upper storey + balcony
+    H.flat().use("timber")
+    H.box((10.2, 5.6, 3.25), (0, TY, F + 9.3))
+    H.use("timber_warm")
+    H.box((12.5, 7.5, 0.22), (0, TY, F + 7.75))
+    # balcony railing
+    H.use("timber")
+    for sx in (-1, 0, 1):
+        for k in range(-4, 5):
+            if sx != 0:
+                continue
+            H.box((0.09, 0.09, 0.92), (k * 1.5, TY + 3.72, F + 8.3))
+    for sx in (-1, 1):
+        for k in range(-2, 3):
+            H.box((0.09, 0.09, 0.92), (sx * 6.18, TY + k * 1.6, F + 8.3))
+    H.box((12.5, 0.10, 0.10), (0, TY + 3.72, F + 8.76))
+    H.box((12.5, 0.08, 0.08), (0, TY + 3.72, F + 8.36))
+    for sx in (-1, 1):
+        H.box((0.10, 7.4, 0.10), (sx * 6.18, TY, F + 8.76))
+        H.box((0.08, 7.4, 0.08), (sx * 6.18, TY, F + 8.36))
+    # upper corner posts
+    H.soft().use("vermilion_dk")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            H.cyl(0.20, 0.18, 3.2, (sx * 5.05, TY + sy * 2.75, F + 9.3), seg=14)
+
+    # flanking wing corridors
+    for sx in (-1, 1):
+        H.flat().use("timber")
+        H.box((4.2, 5.8, 3.1), (sx * 10.9, TY + 1.2, F + 1.55))
+        H.use("timber_warm")
+        H.box((4.7, 6.3, 0.24), (sx * 10.9, TY + 1.2, F + 3.16))
+        H.use("vermilion_dk")
+        for dy in (-1.8, 1.2, 4.0):
+            H.soft().cyl(0.20, 0.17, 3.1, (sx * 10.9 + sx * 2.1, TY + dy, F + 1.55), seg=12)
+    H.finish(COL_TEMPLE)
+
+    # ---- glowing shoji bays + dark lattice
+    S = Part("TempleShoji", ["paper", "paper_soft", "timber", "charcoal", "brass"])
+    def bay(x, y, z, w, h, facing="front", bright=True, gl=0.04):
+        S.flat().use("paper" if bright else "paper_soft")
+        if facing == "front":
+            S.box((w, 0.035, h), (x, y, z))
+            S.use("charcoal")
+            for k in range(4):
+                S.box((0.032, gl, h), (x + (k - 1.5) * w * 0.215, y + 0.024, z))
+            for k in range(5):
+                S.box((w, gl, 0.032), (x, y + 0.024, z + (k - 2) * h * 0.21))
+        else:
+            S.box((0.035, w, h), (x, y, z))
+            S.use("charcoal")
+            for k in range(4):
+                S.box((gl, 0.032, h), (x + (0.024 if x > 0 else -0.024), y + (k - 1.5) * w * 0.215, z))
+            for k in range(5):
+                S.box((gl, w, 0.032), (x + (0.024 if x > 0 else -0.024), y, z + (k - 2) * h * 0.21))
+
+    # lower front: five tall bays between columns
+    for i in range(5):
+        x = -5.6 + i * 2.8
+        bay(x, TY + 4.14, F + 2.55, 1.62, 2.62, "front", True, 0.05)
+    # side bays
+    for sx in (-1, 1):
+        for k, yy in enumerate((-46.4, -44.0, -41.6)):
+            bay(sx * 6.83, yy, F + 2.55, 1.45, 2.35, "side", True, 0.05)
+    # upper front windows
+    for i in range(5):
+        x = -4.0 + i * 2.0
+        bay(x, TY + 2.84, F + 9.35, 1.14, 1.42, "front", True, 0.04)
+    for sx in (-1, 1):
+        for yy in (-45.4, -42.6):
+            bay(sx * 5.13, yy, F + 9.35, 1.05, 1.42, "side", False, 0.04)
+    # wing bays
+    for sx in (-1, 1):
+        bay(sx * 10.9, TY + 4.14, F + 1.6, 1.35, 1.95, "front", False, 0.045)
+    # plaque on the upper storey
+    S.flat().use("brass")
+    S.box((1.72, 0.12, 1.18), (0, TY + 2.86, F + 9.45))
+    S.use("charcoal")
+    S.box((1.42, 0.14, 0.9), (0, TY + 2.89, F + 9.45))
+    S.finish(COL_TEMPLE)
+
+    # ---- lower + upper curved roofs, ridge and end ornaments
+    lower, r1 = roof_mesh("TempleRoofLower", 0, TY, 12.55, 9.9, 6.45, 3.35, 0.72)
+    upper, r2 = roof_mesh("TempleRoofUpper", 0, TY, 17.6, 11.1, 7.35, 3.95, 0.95, nx=34, ny=14, thick=0.20)
+    for sx in (-1, 1):
+        roof_mesh("TempleWingRoof_%s" % ("L" if sx > 0 else "R"), sx * 10.9, TY + 1.2,
+                  10.15, 3.0, 3.75, 1.45, 0.28, nx=18, ny=10, thick=0.14)
+
+    R = Part("TempleRidge", ["charcoal", "brass"])
+    R.flat().use("charcoal")
+    R.box((2 * r1 + 0.5, 0.62, 0.55), (0, TY, 12.55 + 3.35 + 0.16))
+    for sx in (-1, 1):
+        R.box((0.34, 0.80, 0.72), (sx * (r1 + 0.1), TY, 12.55 + 3.35 + 0.55),
+              rot=(0, sx * 0.25, 0))
+    R.box((2 * r2 + 0.6, 0.72, 0.66), (0, TY, 17.6 + 3.95 + 0.18))
+    for sx in (-1, 1):
+        R.box((0.42, 0.95, 1.05), (sx * (r2 + 0.06), TY, 17.6 + 3.95 + 0.68),
+              rot=(0, sx * 0.38, 0))
+        R.soft().use("brass")
+        R.sphere(0.17, (sx * (r2 + 0.06), TY, 17.6 + 3.95 + 1.24), seg=10, rings=6)
+    R.finish(COL_TEMPLE)
+
+
+# ------------------------------------------------------------------ trees
+def tree_trunk_mesh():
+    P = Part("MapleTrunk", ["bark"])
+    P.soft().use("bark")
+    pts = [(0, 0, 0), (0.22, 0.08, 1.25), (-0.16, 0.18, 2.55),
+           (0.24, -0.06, 3.6), (0.06, 0.04, 4.45)]
+    radii = [0.42, 0.36, 0.31, 0.27, 0.23]
+    for a, b, ra, rb in zip(pts, pts[1:], radii, radii[1:]):
+        P.tube(a, b, ra, rb, seg=12)
+        P.sphere(rb * 1.02, b, seg=10, rings=6)
+    # flaring root buttresses
+    for k in range(5):
+        a = math.tau * k / 5.0 + 0.3
+        P.tube((0.10 * math.cos(a), 0.10 * math.sin(a), 0.55),
+               (0.62 * math.cos(a), 0.62 * math.sin(a), -0.02), 0.16, 0.10, seg=8)
+    # main boughs reaching into the crown
+    boughs = [((0.05, 0.02, 3.9), (1.75, 0.9, 5.25)), ((-0.05, 0.05, 4.1), (-1.8, 0.7, 5.4)),
+              ((0.1, -0.05, 4.25), (1.2, -1.7, 5.6)), ((0.0, 0.0, 4.35), (-0.8, 1.6, 5.7))]
+    for a, b in boughs:
+        P.tube(a, b, 0.17, 0.06, seg=8)
+    return P.mesh()
+
+
+def build_trees():
+    trunk = tree_trunk_mesh()
+    rnd = random.Random(303)
+    trees = [(-8.4, 3.6, 1.16, 0.3), (8.6, 1.2, 1.10, 1.9), (-9.6, -4.4, 1.22, 2.7),
+             (9.4, -7.2, 1.14, 0.9), (-15.2, -14.5, 1.30, 4.0), (15.0, -16.5, 1.26, 5.1),
+             (-13.8, 9.4, 1.20, 1.2), (14.4, 6.6, 1.18, 3.3), (-19.8, -4.0, 1.30, 2.2),
+             (19.2, -5.2, 1.30, 0.7)]
+    for ti, (tx, ty, sca, rz) in enumerate(trees):
+        gz = ground_z(tx, ty) - 0.05
+        inst(trunk, "MapleTrunk_%02d" % (ti + 1), COL_TREES, (tx, ty, gz), rot_z=rz, scale=sca)
+        # canopy: a cloud of small blossom clusters in a flattened ellipsoid
+        crown = (tx, ty, gz + 5.45 * sca)
+        C = Part("MapleCanopy_%02d" % (ti + 1), ["blossom_deep", "blossom_rose", "blossom_pale"])
+        n_blobs = 92 if ti < 4 else 62
+        for b in range(n_blobs):
+            u = rnd.uniform(-1.0, 1.0)
+            th = rnd.uniform(0.0, math.tau)
+            rad = 0.30 + 0.70 * rnd.random() ** 0.45
+            rxz = math.sqrt(max(0.0, 1.0 - u * u))
+            bx = crown[0] + math.cos(th) * rxz * rad * 2.75 * sca
+            by = crown[1] + math.sin(th) * rxz * rad * 2.35 * sca
+            bz = crown[2] + u * rad * 1.55 * sca + 0.12 * sca
+            r = rnd.uniform(0.25, 0.52) * sca
+            tone = rnd.choices(("blossom_deep", "blossom_rose", "blossom_pale"), weights=(2.3, 4.8, 1.9))[0]
+            C.soft().use(tone)
+            C.sphere(r, (bx, by, bz),
+                     scale=(rnd.uniform(1.0, 1.26), rnd.uniform(0.95, 1.2), rnd.uniform(0.85, 1.12)),
+                     rot=(rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), rnd.uniform(0, 3.1)),
+                     seg=8, rings=6)
+        C.finish(COL_TREES)
+        # a couple of low blossom-laden shrubs under the tree
+        S = Part("MapleShrub_%02d" % (ti + 1), ["blossom_deep", "blossom_rose", "leaf"])
+        for b in range(4):
+            S.soft().use(rnd.choice(("blossom_deep", "blossom_rose", "leaf", "blossom_rose")))
+            S.sphere(rnd.uniform(0.35, 0.6),
+                     (tx + rnd.uniform(-2.2, 2.2), ty + rnd.uniform(-1.8, 1.8), gz + rnd.uniform(0.3, 0.55)),
+                     scale=(1.2, 1.1, 0.8), seg=10, rings=6)
+        S.finish(COL_TREES)
+
+
+# ------------------------------------------------------------------ rocks & jizo
+def build_rocks():
+    rnd = random.Random(517)
+    R = Part("Boulders", ["stone", "stone_dark", "stone_warm", "moss", "moss_dark"])
+    spots = [(-5.6, 1.2, 0.95), (6.4, 5.2, 0.8), (-7.2, -1.6, 1.05), (5.4, -1.4, 0.75),
+             (7.4, -4.6, 0.9), (-8.4, 7.4, 1.1), (9.4, 8.2, 1.0), (-6.8, -8.8, 0.85),
+             (11.4, 2.8, 1.15), (-12.2, 3.4, 1.2), (12.6, -5.2, 1.05), (-3.4, -6.4, 0.55)]
+    for (x, y, s) in spots:
+        gz = ground_z(x, y)
+        yaw = rnd.uniform(0, math.tau)
+        tone = rnd.choice(("stone", "stone_dark", "stone_warm"))
+        R.soft().use(tone)
+        R.sphere(s, (x, y, gz + s * 0.28), scale=(rnd.uniform(1.0, 1.35), rnd.uniform(0.85, 1.15), rnd.uniform(0.55, 0.75)),
+                 rot=(rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2), yaw), seg=14, rings=9)
+        for b in range(2):
+            R.use(rnd.choice(("stone", "stone_dark")))
+            R.sphere(s * rnd.uniform(0.35, 0.55),
+                     (x + rnd.uniform(-0.7, 0.7) * s, y + rnd.uniform(-0.6, 0.6) * s, gz + s * 0.16),
+                     scale=(1.15, 1.0, 0.7), seg=10, rings=6)
+        # moss cap
+        R.use("moss" if rnd.random() < 0.6 else "moss_dark")
+        R.sphere(s * 0.80, (x + rnd.uniform(-0.15, 0.15), y + rnd.uniform(-0.15, 0.15), gz + s * 0.62),
+                 scale=(1.05, 0.95, 0.26), seg=12, rings=6)
+    R.finish(COL_FLORA)
+
+    # stacked Jizo stone cairns beside the lanterns
+    J = Part("JizoCairns", ["stone", "stone_dark", "stone_warm", "moss"])
+    cairns = [(-5.7, -3.4, 1.0), (5.9, 2.9, 0.94), (-4.9, 5.6, 0.86), (5.2, -7.9, 0.88)]
+    for (cx, cy, cs) in cairns:
+        gz = ground_z(cx, cy)
+        J.flat().use("stone_dark")
+        J.box((1.0 * cs, 0.86 * cs, 0.26 * cs), (cx, cy, gz + 0.13 * cs))
+        z = gz + 0.26 * cs
+        tiers = 6
+        for t in range(tiers):
+            frac = t / (tiers - 1)
+            r = (0.34 - frac * 0.19) * cs
+            h = (0.20 - frac * 0.05) * cs
+            J.soft().use("stone" if t % 2 == 0 else "stone_warm")
+            J.sphere(r, (cx + rnd.uniform(-0.04, 0.04) * cs, cy + rnd.uniform(-0.04, 0.04) * cs, z + h * 0.55),
+                     scale=(1.08, 0.95, 0.62), rot=(0, 0, rnd.uniform(0, 3.1)), seg=12, rings=7)
+            if t < tiers - 1 and rnd.random() < 0.7:
+                J.use("moss")
+                J.sphere(r * 0.7, (cx, cy, z + h * 1.08), scale=(1.0, 0.9, 0.24), seg=10, rings=5)
+            z += h * 1.02
+    J.finish(COL_FLORA)
+
+
+def build_flora():
+    rnd = random.Random(733)
+
+    # ---- grass tuft template: 8 tapered blades
+    G = Part("GrassTuft", ["leaf", "leaf_bright"])
+    for b in range(9):
+        a = math.tau * b / 9.0 + rnd.uniform(-0.3, 0.3)
+        lean = rnd.uniform(0.16, 0.42)
+        h = rnd.uniform(0.52, 1.0)
+        w0 = rnd.uniform(0.042, 0.065)
+        G.soft().use("leaf" if b % 3 else "leaf_bright")
+        dx, dy = math.cos(a), math.sin(a)
+        px, py = -dy, dx
+        segs = 3
+        prev = None
+        for k in range(segs + 1):
+            t = k / segs
+            cx = dx * lean * t * t
+            cy = dy * lean * t * t
+            cz = h * t
+            w = w0 * (1.0 - t * 0.86)
+            l = G.bm.verts.new((cx - px * w, cy - py * w, cz))
+            r = G.bm.verts.new((cx + px * w, cy + py * w, cz))
+            if prev:
+                f = G.bm.faces.new((prev[0], prev[1], r, l))
+                f.material_index = G.slot
+                f.smooth = True
+            prev = (l, r)
+    grass_mesh = G.mesh()
+
+    # ---- spider lily cluster template (3 stems)
+    L = Part("SpiderLily", ["leaf", "lily", "lily_core"])
+    for s in range(3):
+        bx = rnd.uniform(-0.12, 0.12)
+        by = rnd.uniform(-0.12, 0.12)
+        h = rnd.uniform(0.38, 0.56)
+        lean_x = rnd.uniform(-0.1, 0.1)
+        lean_y = rnd.uniform(-0.1, 0.1)
+        top = Vector((bx + lean_x, by + lean_y, h))
+        L.soft().use("leaf")
+        L.tube((bx, by, 0.0), top, 0.013, 0.010, seg=6)
+        L.use("lily")
+        for p in range(7):
+            a = math.tau * p / 7.0 + s * 0.7
+            out = Vector((math.cos(a), math.sin(a), 0.0))
+            side = Vector((-math.sin(a), math.cos(a), 0.0))
+            p0 = top
+            p1 = top + out * 0.15 + Vector((0, 0, 0.08))
+            p2 = top + out * 0.30 + Vector((0, 0, -0.02))
+            L.tube(p0, p1, 0.012, 0.018, seg=5)
+            L.tube(p1, p2, 0.018, 0.004, seg=5)
+        L.use("lily_core")
+        L.sphere(0.035, top + Vector((0, 0, 0.05)), seg=8, rings=5)
+    lily_mesh = L.mesh()
+
+    # scatter grass on the side banks, keeping the path, stairs and pavers clear
+    count = 0
+    for i in range(340):
+        x = rnd.choice((-1, 1)) * (3.25 + rnd.random() ** 0.8 * 13.5)
+        y = -33.5 + rnd.uniform(0, 47.0)
+        if abs(x) < 3.0 and y > -10.2:
+            continue
+        if -33.5 < y < -10.2 and abs(x) < stair_w(max(0, min(39, int((-11.0 - y) / STAIR_RUN)))) * 0.5 + 1.35:
+            continue
+        if y <= -32.6 and abs(x) < 6.4:
+            continue
+        if abs(y + 44) < 6.5 and abs(x) < 9.0:
+            continue
+        z = ground_z(x, y)
+        inst(grass_mesh, "Grass_%03d" % count, COL_FLORA, (x, y, z),
+             rot_z=rnd.uniform(0, math.tau), scale=rnd.uniform(0.62, 1.22),
+             tilt=(rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12)))
+        count += 1
+
+    # spider-lily drifts along the path edges and under the maples
+    lily_spots = [(-3.4, 9.4), (3.5, 8.2), (-3.8, 6.0), (3.9, 4.6), (-3.3, 3.0), (3.6, 1.4),
+                  (-4.1, 0.4), (3.7, -1.6), (-3.6, -3.2), (4.2, -3.8), (-4.4, -6.4), (3.5, -6.0),
+                  (-5.4, -7.8), (5.6, -7.0), (7.8, -1.6), (-8.2, 1.2), (8.6, -4.2),
+                  (-7.0, 2.9), (6.6, -0.4), (7.3, 4.6), (-6.2, -6.2), (4.8, 6.2)]
+    for li, (x, y) in enumerate(lily_spots):
+        z = ground_z(x, y)
+        inst(lily_mesh, "LilyDrift_%02d" % (li + 1), COL_FLORA, (x, y, z),
+             rot_z=rnd.uniform(0, math.tau), scale=rnd.uniform(0.82, 1.18))
+
+
+# ------------------------------------------------------------------ sentinel
+def build_sentinel():
+    if not os.path.exists(SENTINEL_GLB):
+        print("sentinel glb missing:", SENTINEL_GLB)
+        return
+    before = set(bpy.data.objects)
+    try:
+        bpy.ops.import_scene.gltf(filepath=SENTINEL_GLB)
+    except Exception as exc:  # pragma: no cover - live context issue
+        print("sentinel import failed:", exc)
+        return
+    new = [o for o in bpy.data.objects if o not in before]
+    for o in new:
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+        COL_SENTINEL.objects.link(o)
+    root = bpy.data.objects.new("SentinelPost", None)
+    root.empty_display_size = 0.6
+    COL_SENTINEL.objects.link(root)
+    root.location = (0.0, -35.6, 7.03)
+    root.rotation_euler = (0.0, 0.0, math.pi)
+    for o in new:
+        if o.parent is None:
+            o.parent = root
+
+    # a thin vermilion gate ring behind him, echoing the game's climax ring
+    R = Part("GateRing", ["charcoal"])
+    R.soft().use("charcoal")
+    seg = 48
+    rad = 1.62
+    cy, cz = -36.4, 9.05
+    prev = None
+    for i in range(seg + 1):
+        a = math.tau * i / seg
+        p = Vector((math.cos(a) * rad, cy, cz + math.sin(a) * rad))
+        if prev is not None:
+            R.tube(prev, p, 0.055, 0.055, seg=8)
+        prev = p
+    R.finish(COL_SENTINEL)
+
+
+# ------------------------------------------------------------------ lights / world
+def add_point(name, loc, energy, color, radius=0.2, shadow=False):
+    data = bpy.data.lights.new(name, type="POINT")
+    data.energy = energy
+    data.color = color
+    data.shadow_soft_size = radius
+    data.use_shadow = shadow
+    ob = bpy.data.objects.new(name, data)
+    ob.location = loc
+    COL_LIGHT.objects.link(ob)
+    return ob
+
+
+def add_area(name, loc, energy, color, size, target, shadow=False):
+    data = bpy.data.lights.new(name, type="AREA")
+    data.energy = energy
+    data.color = color
+    data.size = size
+    data.use_shadow = shadow
+    ob = bpy.data.objects.new(name, data)
+    ob.location = loc
+    d = Vector(target) - Vector(loc)
+    ob.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+    COL_LIGHT.objects.link(ob)
+    return ob
+
+
+def add_sun(name, direction, energy, color, angle=0.12, shadow=True):
+    data = bpy.data.lights.new(name, type="SUN")
+    data.energy = energy
+    data.color = color
+    data.angle = angle
+    data.use_shadow = shadow
+    ob = bpy.data.objects.new(name, data)
+    ob.rotation_euler = Vector(direction).normalized().to_track_quat("-Z", "Y").to_euler()
+    COL_LIGHT.objects.link(ob)
+    return ob
+
+
+def build_world_and_lights():
+    world = bpy.data.worlds.new("KAGE Night")
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    bg.inputs[0].default_value = (0.010, 0.016, 0.038, 1.0)
+    bg.inputs[1].default_value = 0.6
+    sc.world = world
+
+    # cool moon key from the court side: lights the gate, stairs and lanterns
+    add_sun("MoonKey", (-0.42, -0.70, -0.62), 2.1, (0.62, 0.74, 1.0), angle=0.14)
+    # dim red rim coming over the hall from the moon behind
+    add_sun("VermilionRim", (0.18, 0.80, -0.50), 0.72, (1.0, 0.26, 0.20), angle=0.2, shadow=False)
+    # soft blue fill from high above so the dark side reads
+    add_area("CourtFill", (7.0, 15.0, 12.0), 650.0, (0.50, 0.64, 0.98), 15.0, (0, -8, 2), shadow=False)
+    add_area("MeadowFill", (-12.0, 6.0, 10.0), 300.0, (0.42, 0.62, 0.72), 10.0, (-7, -2, 1), shadow=False)
+    # warm spill from the shoji onto the landing and the guard
+    add_area("HallSpill", (0.0, -38.8, 10.4), 480.0, (1.0, 0.60, 0.30), 9.0, (0, -33.5, 7.0), shadow=False)
+    add_area("LandingWarm", (0.0, -31.8, 10.8), 260.0, (1.0, 0.62, 0.34), 6.0, (0, -35.2, 8.0), shadow=False)
+    # ember-like amber pool in the middle of the court
+    add_point("CourtEmber", (0.0, 1.5, 1.3), 38.0, (1.0, 0.52, 0.22), 0.3)
+    add_point("StairEmber", (0.0, -17.5, 4.6), 32.0, (1.0, 0.55, 0.26), 0.3)
+
+
+# ------------------------------------------------------------------ fireflies
+def build_fireflies():
+    F = Part("Fireflies", ["firefly"])
+    rnd = random.Random(991)
+    placed = 0
+    while placed < 70:
+        x = rnd.choice((-1, 1)) * (3.0 + rnd.random() * 13.0)
+        y = -32.0 + rnd.uniform(0.0, 45.0)
+        if -33.0 < y < -10.8:
+            i = max(0, min(39, int((-11.0 - y) / STAIR_RUN)))
+            if abs(x) < stair_w(i) * 0.5 + 1.5:
+                continue
+        if y <= -32.6 and abs(x) < 6.2:
+            continue
+        z = ground_z(x, y) + 0.32 + rnd.random() * 1.35
+        F.soft().use("firefly")
+        F.sphere(rnd.uniform(0.022, 0.042), (x, y, z), seg=6, rings=4)
+        placed += 1
+    F.finish(COL_FLORA)
+
+
+# ------------------------------------------------------------------ moon
+def build_moon():
+    M = Part("Moon", ["moon"])
+    M.soft().use("moon")
+    M.sphere(7.2, (-20.5, -77.0, 25.0), scale=(1.0, 0.3, 1.0), seg=40, rings=20)
+    M.finish(COL_GROUND)
+
+
+# ------------------------------------------------------------------ camera / render
+def build_camera():
+    cam_data = bpy.data.cameras.new("NightWalkCam")
+    cam_data.lens = 24.0
+    cam_data.sensor_width = 36.0
+    cam = bpy.data.objects.new("NightWalkCam", cam_data)
+    cam.location = (0.7, 11.0, 2.15)
+    target = Vector((-0.2, -25.5, 6.0))
+    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+    COL_CAMERA.objects.link(cam)
+    sc.camera = cam
+
+
+def configure_render():
+    sc.render.engine = "BLENDER_EEVEE"
+    sc.render.resolution_x = 1280
+    sc.render.resolution_y = 800
+    sc.render.resolution_percentage = 100
+    sc.render.film_transparent = False
+    sc.render.image_settings.file_format = "PNG"
+    try:
+        sc.eevee.taa_render_samples = 48
+    except Exception:
+        pass
+    try:
+        sc.eevee.use_raytracing = True
+        sc.eevee.use_shadows = True
+    except Exception:
+        pass
+    try:
+        sc.view_settings.view_transform = "AgX"
+        sc.view_settings.look = "AgX - Medium High Contrast"
+    except Exception:
+        pass
+    sc.view_settings.exposure = 0.8
+
+
+# ------------------------------------------------------------------ build all
+build_ground()
+build_path()
+build_torii()
+build_stairs()
+build_lanterns()
+build_temple()
+build_trees()
+build_rocks()
+build_flora()
+build_sentinel()
+build_world_and_lights()
+build_fireflies()
+build_moon()
+build_camera()
+configure_render()
+
+# tally
+meshes = [o for o in sc.objects if o.type == "MESH"]
+tris = sum(len(o.data.loop_triangles) if o.data.loop_triangles else
+           sum(max(0, len(p.vertices) - 2) for p in o.data.polygons) for o in meshes)
+print("KAGE Night Temple: %d objects (%d meshes, %d lights), ~%d tris"
+      % (len(sc.objects), len(meshes), len([o for o in sc.objects if o.type == "LIGHT"]), tris))
+
+# ------------------------------------------------------------------ save
+os.makedirs(os.path.dirname(BLEND_OUT), exist_ok=True)
+try:
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT, copy=True)
+    print("saved", BLEND_OUT)
+except Exception as exc:
+    print("save failed:", exc)
+
+
+# ---------------------------------------------- export the toro for watch mode
+if TORO_MESH is not None:
+    exp = bpy.data.scenes.new("__toro_export")
+    ob = bpy.data.objects.new("Toro", TORO_MESH)
+    exp.collection.objects.link(ob)
+    if bpy.context.window:
+        bpy.context.window.scene = exp
+    try:
+        bpy.ops.export_scene.gltf(
+            filepath=TORO_GLB,
+            export_format="GLB",
+            use_selection=False,
+            use_active_scene=True,
+            export_apply=True,
+            export_animations=False,
+            export_yup=True,
+            export_normals=True,
+            export_texcoords=False,
+            export_materials="EXPORT",
+        )
+        print("exported", TORO_GLB)
+    except Exception as exc:
+        print("toro export failed:", exc)
+    finally:
+        bpy.data.objects.remove(ob, do_unlink=True)
+        bpy.data.scenes.remove(exp)
+        if bpy.context.window:
+            bpy.context.window.scene = sc
