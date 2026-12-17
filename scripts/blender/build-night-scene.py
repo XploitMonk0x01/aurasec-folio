@@ -43,7 +43,8 @@ else:
 if bpy.context.window:
     bpy.context.window.scene = sc
 sc.frame_start = 1
-sc.frame_end = 1
+sc.frame_end = 240
+sc.render.fps = 24
 
 # drop any orphaned data from a previous build
 try:
@@ -649,6 +650,22 @@ def lamp_mesh():
 TORO_MESH = None
 
 
+def animate_lantern_lights():
+    rnd = random.Random(551)
+    lights = [o for o in COL_LIGHT.objects if o.type == "LIGHT"
+              and (o.name.startswith("ToroLight") or o.name.startswith("LampLight"))]
+    for li, ob in enumerate(lights):
+        base = ob.data.energy
+        p1 = rnd.choice((24, 30, 40))
+        p2 = rnd.choice((16, 20))
+        ph = rnd.uniform(0.0, math.tau)
+        for f in range(1, 242, 5):
+            a = math.tau * (f - 1) / p1
+            b = math.tau * (f - 1) / p2
+            ob.data.energy = base * (1.0 + 0.07 * math.sin(a + ph) + 0.035 * math.sin(b + ph * 1.7))
+            ob.data.keyframe_insert(data_path="energy", frame=f)
+
+
 def build_lanterns():
     global TORO_MESH
     toro = TORO_MESH = toro_mesh()
@@ -677,6 +694,7 @@ def build_lanterns():
         inst(lamp, "StreetLamp_%02d" % (idx + 1), COL_LANTERNS, (x, y, z),
              rot_z=0.0 if x < 0 else math.pi, scale=1.0)
         add_point("LampLight_%02d" % (idx + 1), (x, y, z + 2.36), 46.0, (1.0, 0.56, 0.24), 0.24)
+    animate_lantern_lights()
 
 
 # ------------------------------------------------------------------ temple hall
@@ -926,6 +944,7 @@ def maple_mesh(name, seed):
 
     crown = Vector((0.08, 0.04, 5.55))
     crown_r = Vector((2.72, 2.52, 1.55))
+    leaf_start = 0
 
     # shaded inner lumps fill gaps behind the outer leaf cards, so the crown
     # reads full from a distance without showing bare branch through it
@@ -942,6 +961,7 @@ def maple_mesh(name, seed):
                  scale=(1.14, 1.08, rnd.uniform(0.80, 0.94)),
                  rot=(rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), rnd.uniform(0, 3.1)),
                  seg=8, rings=5)
+    leaf_start = len(P.bm.verts)
 
     def leaf_at(px, py, pz, scale):
         outward = Vector((px - crown.x, py - crown.y, (pz - crown.z) * 1.4))
@@ -979,7 +999,7 @@ def maple_mesh(name, seed):
                 crown.y + math.sin(th) * rx * rad * crown_r.y,
                 crown.z + u * rad * crown_r.z + 0.15,
                 rnd.uniform(0.85, 1.15))
-    return P.mesh()
+    return P.mesh(), leaf_start
 
 
 def shrub_mesh(name, seed, pink=True):
@@ -1025,6 +1045,71 @@ def shrub_mesh(name, seed, pink=True):
     return P.mesh()
 
 
+def falling_leaf_mesh(name, material):
+    P = Part(name, [material])
+    _leaf(P.bm, 0, Vector((-0.17, 0.0, 0.0)), Vector((1.0, 0.0, 0.04)),
+          Vector((0.0, 1.0, 0.0)), 0.34, 0.21, 0.028)
+    return P.mesh()
+
+
+def build_falling_leaves(trees):
+    rnd = random.Random(8181)
+    mat_weights = [("blossom_rose", 4), ("blossom_pale", 3), ("blossom_deep", 2),
+                   ("blossom_dark", 1), ("leaf", 1), ("leaf_bright", 1)]
+    names = [n for n, _ in mat_weights]
+    weights = [w for _, w in mat_weights]
+    templates = {n: falling_leaf_mesh("FallingLeaf_" + n, n) for n in names}
+
+    def ease(t):
+        t = max(0.0, min(1.0, t))
+        return t * t * (3.0 - 2.0 * t)
+
+    for i in range(40):
+        tx, ty, sca, rz = rnd.choice(trees[:6])
+        gz = ground_z(tx, ty) - 0.05
+        ox, oy = rnd.uniform(-2.2, 2.2) * sca, rnd.uniform(-2.0, 2.0) * sca
+        ca, sa = math.cos(rz), math.sin(rz)
+        wx, wy = tx + ox * ca - oy * sa, ty + ox * sa + oy * ca
+        wz = gz + rnd.uniform(4.6, 7.0) * sca
+        period = rnd.choices((60, 80, 120), weights=(2, 4, 3))[0]
+        phase = rnd.uniform(0.0, 1.0)
+        windx, windy = rnd.uniform(0.5, 1.4), rnd.uniform(0.15, 0.8)
+        lx, ly = wx + windx, wy + windy
+        lz = ground_z(lx, ly) + 0.05
+        ax, ay = rnd.uniform(0.12, 0.30), rnd.uniform(0.10, 0.24)
+        swirls = rnd.uniform(1.3, 2.4)
+        ph = rnd.uniform(0.0, math.tau)
+        r0 = [rnd.uniform(0.0, math.tau) for _ in range(3)]
+        spins = [rnd.choice((-1, 1)) * rnd.uniform(a, b) for a, b in ((1.0, 2.2), (0.6, 1.5), (0.7, 1.8))]
+        base_scale = rnd.uniform(0.72, 1.12)
+        ob = bpy.data.objects.new("FallingLeaf_%02d" % (i + 1),
+                                  templates[rnd.choices(names, weights=weights)[0]])
+        COL_TREES.objects.link(ob)
+        for f in range(1, 242, 6):
+            t = ((f - 1) / period + phase) % 1.0
+            env = math.sin(math.pi * t)
+            x = wx + (lx - wx) * t + ax * math.sin(math.tau * swirls * t + ph) * env
+            y = wy + (ly - wy) * t + ay * math.cos(math.tau * swirls * 1.25 * t + ph * 0.7) * env
+            z = wz + (lz - wz) * (t ** 1.08)
+            if t < 0.06 or t > 0.94:
+                k = 0.0001
+            elif t < 0.14:
+                k = ease((t - 0.06) / 0.08)
+            elif t > 0.86:
+                k = ease((0.94 - t) / 0.08)
+            else:
+                k = 1.0
+            k *= base_scale
+            ob.location = (x, y, z)
+            ob.rotation_euler = (r0[0] + math.tau * spins[0] * t,
+                                 r0[1] + math.tau * spins[1] * t,
+                                 r0[2] + math.tau * spins[2] * t)
+            ob.scale = (k, k, k)
+            ob.keyframe_insert(data_path="location", frame=f)
+            ob.keyframe_insert(data_path="rotation_euler", frame=f)
+            ob.keyframe_insert(data_path="scale", frame=f)
+
+
 def build_trees():
     trees = [(-8.4, 3.6, 1.16, 0.3), (8.6, 1.2, 1.10, 1.9), (-9.6, -4.4, 1.22, 2.7),
              (9.4, -7.2, 1.14, 0.9), (-15.2, -14.5, 1.30, 4.0), (15.0, -16.5, 1.26, 5.1),
@@ -1032,8 +1117,42 @@ def build_trees():
              (19.2, -5.2, 1.30, 0.7)]
     for ti, (tx, ty, sca, rz) in enumerate(trees):
         gz = ground_z(tx, ty) - 0.05
-        tree = maple_mesh("MapleTree_%02d" % (ti + 1), 900 + ti * 37)
-        inst(tree, "MapleTree_%02d" % (ti + 1), COL_TREES, (tx, ty, gz), rot_z=rz, scale=sca)
+        tree_mesh, leaf_start = maple_mesh("MapleTree_%02d" % (ti + 1), 900 + ti * 37)
+        ob = inst(tree_mesh, "MapleTree_%02d" % (ti + 1), COL_TREES,
+                  (tx, ty, gz), rot_z=rz, scale=sca)
+
+        # wind shape key: every leaf card flutters while the trunk stays put
+        ob.shape_key_add(name="Basis", from_mix=False)
+        wind = ob.shape_key_add(name="Wind", from_mix=False)
+        for vi, v in enumerate(tree_mesh.vertices):
+            if vi < leaf_start:
+                continue
+            co = v.co
+            dx = 0.16 * (0.62 + 0.38 * math.sin(co.x * 1.6 + co.y * 1.2 + ti * 0.9))
+            dy = 0.10 * (0.58 + 0.42 * math.cos(co.x * 1.1 - co.y * 1.8 + ti * 0.7))
+            dz = 0.07 * math.sin(co.x * 2.0 + co.y * 1.5 + ti * 1.3)
+            wind.data[vi].co = co + Vector((dx, dy, dz))
+
+        # gentle sway of the whole tree from its rooted base, plus leaf flutter
+        period = (60, 80, 120, 240)[ti % 4]
+        wind_period = (80, 60, 120, 240)[ti % 4]
+        phase = ti * 1.37 + 0.4
+        amp = 0.013 + (ti % 3) * 0.003
+        for f in range(1, 242, 8):
+            th = math.tau * (f - 1) / period
+            ob.rotation_euler = (
+                amp * math.sin(th + phase) + 0.38 * amp * math.sin(2 * th + phase * 1.4),
+                amp * 0.85 * math.cos(th + phase * 0.6) + 0.28 * amp * math.sin(3 * th + phase),
+                rz,
+            )
+            ob.keyframe_insert(data_path="rotation_euler", frame=f)
+        for f in range(1, 242, 6):
+            tw = math.tau * (f - 1) / wind_period
+            wind.value = 0.5 + 0.5 * math.sin(tw + phase * 2.1)
+            wind.keyframe_insert(data_path="value", frame=f)
+
+    # animated leaves and petals drifting down from the canopies
+    build_falling_leaves(trees)
 
     # low blossom-laden shrubs under the maples
     rnd = random.Random(303)
@@ -1318,7 +1437,7 @@ def build_world_and_lights():
 
 # ------------------------------------------------------------------ fireflies
 def build_fireflies():
-    F = Part("Fireflies", ["firefly"])
+    parts = [Part("Fireflies_%s" % c, ["firefly"]) for c in "ABCD"]
     rnd = random.Random(991)
     placed = 0
     while placed < 70:
@@ -1331,10 +1450,25 @@ def build_fireflies():
         if y <= -32.6 and abs(x) < 6.2:
             continue
         z = ground_z(x, y) + 0.32 + rnd.random() * 1.35
-        F.soft().use("firefly")
-        F.sphere(rnd.uniform(0.022, 0.042), (x, y, z), seg=6, rings=4)
+        gi = (1 if x > 0 else 0) + (2 if y > -8.0 else 0)
+        parts[gi].soft().use("firefly")
+        parts[gi].sphere(rnd.uniform(0.022, 0.042), (x, y, z), seg=6, rings=4)
         placed += 1
-    F.finish(COL_FLORA)
+    objs = [P.finish(COL_FLORA) for P in parts]
+    # each quadrant drifts on its own slow loop so the lights never sit still
+    for gi, ob in enumerate(objs):
+        base = Vector(ob.location)
+        period = (120, 80, 240, 60)[gi % 4]
+        ph = gi * 1.9
+        ax, ay, az = 0.42 + gi * 0.06, 0.30, 0.15 + gi * 0.03
+        for f in range(1, 242, 6):
+            th = math.tau * (f - 1) / period
+            ob.location = (
+                base.x + ax * math.sin(th + ph) + 0.12 * math.sin(2 * th + ph),
+                base.y + ay * math.cos(th + ph * 0.7) + 0.08 * math.cos(3 * th + ph),
+                base.z + az * math.sin(2 * th + ph * 1.3),
+            )
+            ob.keyframe_insert(data_path="location", frame=f)
 
 
 # ------------------------------------------------------------------ moon
@@ -1407,6 +1541,7 @@ print("KAGE Night Temple: %d objects (%d meshes, %d lights), ~%d tris"
       % (len(sc.objects), len(meshes), len([o for o in sc.objects if o.type == "LIGHT"]), tris))
 
 # ------------------------------------------------------------------ save
+sc.frame_set(1)
 os.makedirs(os.path.dirname(BLEND_OUT), exist_ok=True)
 try:
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT, copy=True)
