@@ -27,6 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 BLEND_OUT = os.path.join(ROOT, "scripts/blender/kage-night.blend")
 SENTINEL_GLB = os.path.join(ROOT, "public/landing-pages/watch/sentinel.glb")
 TORO_GLB = os.path.join(ROOT, "public/landing-pages/watch/toro.glb")
+NIGHT_GLB = os.path.join(ROOT, "public/landing-pages/walk-env/night-temple.glb")
 SCENE_NAME = "KAGE Night Temple"
 
 random.seed(19)
@@ -1578,3 +1579,50 @@ if TORO_MESH is not None:
         bpy.data.scenes.remove(exp)
         if bpy.context.window:
             bpy.context.window.scene = sc
+
+
+# ---------------------------------------- export the walk environment for the game
+# Meshes only: the walk page keeps its own light rig, moon, sentinel and embers.
+# Object transforms, the maples' wind shape keys and the falling leaves ride
+# along as glTF animations; the page plays every clip on one mixer.
+if bpy.context.window:
+    bpy.context.window.scene = sc
+bpy.context.view_layer.update()
+for ob in list(bpy.context.view_layer.objects):
+    ob.select_set(False)
+for ob in sc.objects:
+    if ob.type != "MESH" or ob.name == "Moon" or ob.name.startswith("Sentinel"):
+        continue
+    cols = [c.name for c in ob.users_collection]
+    if any(c[:2] in ("08", "09", "10") for c in cols):
+        continue
+    ob.select_set(True)
+try:
+    bpy.ops.export_scene.gltf(
+        filepath=NIGHT_GLB,
+        export_format="GLB",
+        use_selection=True,
+        use_active_scene=True,
+        export_apply=False,
+        export_animations=True,
+        export_animation_mode="SCENE",
+        export_frame_range=True,
+        export_anim_slide_to_zero=True,
+        export_force_sampling=True,
+        export_frame_step=2,
+        export_optimize_animation_size=True,
+        export_morph=True,
+        export_morph_animation=True,
+        export_lights=False,
+        export_cameras=False,
+        export_yup=True,
+        export_normals=True,
+        export_texcoords=False,
+        export_materials="EXPORT",
+    )
+    print("exported", NIGHT_GLB, round(os.path.getsize(NIGHT_GLB) / 1048576.0, 1), "MB")
+except Exception as exc:
+    print("night export failed:", exc)
+finally:
+    for ob in list(bpy.context.view_layer.objects):
+        ob.select_set(False)

@@ -2809,9 +2809,10 @@ function buildShell() {
   /* the podium the hall stands on */
   const plat = new THREE.Mesh(new THREE.BoxGeometry(42, PODIUM, 24), platMat);
   plat.position.set(0, PODIUM / 2, -45); plat.receiveShadow = true; plat.castShadow = true;
-  scene.add(plat);
+  scene.add(plat); WORLD.podium = plat;
   const cope = new THREE.Mesh(new THREE.BoxGeometry(43, .34, 25), wallMat);
   cope.position.set(0, PODIUM - .17, -45); cope.receiveShadow = true; scene.add(cope);
+  WORLD.podiumCope = cope;
 
   /* The flight. Twenty-six risers merged into one buffer — as separate meshes
      it is twenty-six draw calls for a shape nobody ever gets close to. */
@@ -5172,6 +5173,9 @@ else addEventListener('DOMContentLoaded', boot);
 <script src="walk-env/ground-flora.js"></script>
 <script src="walk-env/trees-leaves.js"></script>
 <script src="walk-env/stairs-lights.js"></script>
+<!-- the walk court itself: Blender-authored GLB loaded beside the diorama and
+     converted to the page's r149 classes; falls back to walk-env until ready -->
+<script type="module" src="walk-env/night-temple.js"></script>
 <script>
 /* ================= WALK THE NIGHT v2 (playable game layer) =================
    First-person walk in the temple court.
@@ -5364,6 +5368,20 @@ else addEventListener('DOMContentLoaded', boot);
     }
     K.scene.add(grp);
     G.envGroup = grp;
+    if (window.NightTemple) window.NightTemple.onReady(attachBlenderEnv);
+  }
+
+  /* once the Blender GLB is ready it replaces the procedural court; until then
+     (or if the fetch fails) the walk-env group above is the fallback */
+  function attachBlenderEnv(NT) {
+    if (!NT || !NT.scene || G.blenderEnv) return;
+    G.blenderEnv = NT.scene;
+    K.scene.add(NT.scene);
+    NT.scene.visible = false;
+    /* keep the street-lamp colliders WalkEnv registered; the hidden procedural
+       maples' circles give way to the Blender maples' trunks */
+    G.treeColliders = (G.extraColliders || []).concat(NT.treeColliders || []);
+    if (G.active) toggleGameEnv(true);
   }
 
   function toggleGameEnv(on) {
@@ -5378,13 +5396,23 @@ else addEventListener('DOMContentLoaded', boot);
         g.children.forEach(function (c) { if (!c.isLight) c.visible = !on; });
       });
     }
+    /* the Blender court carries its own hall, gate and podium; hide the film
+       scene's copies only while it is the one being drawn */
+    var dup = !!on && !!G.blenderEnv;
+    if (K && K.WORLD) {
+      if (K.WORLD.temple) K.WORLD.temple.visible = !dup;
+      if (K.WORLD.torii) K.WORLD.torii.visible = !dup;
+      if (K.WORLD.podium) K.WORLD.podium.visible = !dup;
+      if (K.WORLD.podiumCope) K.WORLD.podiumCope.visible = !dup;
+    }
     if (K && K.WORLD && K.WORLD.hemi) {
       /* tune existing scene hemisphere fill cleanly instead of adding lights that recompile scene shaders */
       K.WORLD.hemi.color.setHex(on ? 0x52829c : 0x53838f);
       K.WORLD.hemi.groundColor.setHex(on ? 0x09120f : 0x060a08);
       K.WORLD.hemi.intensity = on ? 0.34 : 0.13;
     }
-    if (G.envGroup) G.envGroup.visible = !!on;
+    if (G.envGroup) G.envGroup.visible = !!on && !G.blenderEnv;
+    if (G.blenderEnv) G.blenderEnv.visible = !!on;
     if (K && K.WORLD && K.WORLD.key && K.WORLD.key.shadow) K.WORLD.key.shadow.needsUpdate = true;
   }
 
@@ -5829,7 +5857,8 @@ else addEventListener('DOMContentLoaded', boot);
     }
 
     /* game-only grass player-bend uniform, drifting petals, meadow fireflies & stair lights (zero per-frame allocs) */
-    if (window.WalkEnv && WalkEnv.update) WalkEnv.update(t, simDt, rx, rz, REDUCE);
+    if (!G.blenderEnv && window.WalkEnv && WalkEnv.update) WalkEnv.update(t, simDt, rx, rz, REDUCE);
+    if (window.NightTemple && window.NightTemple.update) window.NightTemple.update(REDUCE ? 0 : simDt);
 
     /* bursts */
     if (G.burstMesh) {
