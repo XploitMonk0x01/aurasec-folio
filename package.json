@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "build:sentinel": "node scripts/build-sentinel.mjs"
+    "build:sentinel": "blender -b -P scripts/blender/build-sentinel.py"
   },
   "dependencies": {
     "@types/three": "^0.187.0",
@@ -18,7 +18,6 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@gltf-transform/core": "^4.5.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",

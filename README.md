@@ -11,7 +11,7 @@ A Kyoto mountain temple night walk experience featuring full HTML + DOM/CSS + Th
 ### Features
 - **Authentic Kyoto Temple Night Experience:** Charred cypress, lantern glow, vermilion moon, live WebGL particles, and fog shaders.
 - **6-Chapter Dynamic Navigation:** Approach, Sanmon Gate, Lantern Court, Moonlit Waters, Temple Depths, and The Night Watch.
-- **The Night Watch Interlude:** A sixth chapter — 夜番, a story-driven three.js scene (separate r187 runtime, low-poly sentinel GLB with an idle clip, and a lantern that can be put out).
+- **The Night Watch Interlude:** A sixth chapter — 夜番, a story-driven three.js scene (separate r187 runtime, Blender-authored sentinel GLB with an idle clip, and a lantern that can be put out).
 - **Custom Atmospheric Engine:** Live live font injection, weight, size ceiling, tracking, and vermilion primary accent override.
 - **Multi-Device Responsive Canvas:** Responsive fullscreen, MacBook Pro, iPad Pro, and iPhone 15 Pro testing modes.
 - **Dual Integration Models:** Use directly as a self-hosted modular component or via `@designcodeio/threeui`.
@@ -25,7 +25,7 @@ kage-landing-page/
 ├── public/
 │   └── landing-pages/
 │       ├── kage.html                                # Byte-exact authored document
-│       ├── watch/                                  # Night Watch interlude (scene.js, sentinel.glb, vendored r187 runtime + addons)
+│       ├── watch/                                  # Night Watch interlude (scene.js, sentinel.glb, sentinel-geo.js, vendored r187 runtime + addons)
 │       └── secret-pathways-assets/
 │           ├── fonts.css                            # Local subset font styles
 │           ├── three.min.js                         # Local Three.js runtime
@@ -48,7 +48,7 @@ kage-landing-page/
 │   ├── App.tsx                                      # Full interactive studio
 │   └── main.tsx
 ├── scripts/
-│   └── build-sentinel.mjs                         # Generates the night watch sentinel GLB
+│   └── blender/build-sentinel.py                  # Models the sentinel; writes sentinel.glb + sentinel-geo.js
 └── vite.config.ts
 ```
 
@@ -71,9 +71,13 @@ npm run dev
 npm run build
 ```
 
-### 4. Rebuild the Sentinel GLB
+### 4. Rebuild the Sentinel
+The guard is modelled in Blender (`scripts/blender/build-sentinel.py`) and written
+to two files from one model: `sentinel.glb` for the interlude (r187 runtime, plays
+its `Idle` clip) and `watch/sentinel-geo.js` for the walk mode, which runs on the
+page's r149 global build and so cannot use the module GLTFLoader.
 ```bash
-npm run build:sentinel
+npm run build:sentinel     # blender -b -P scripts/blender/build-sentinel.py
 ```
 
 ---

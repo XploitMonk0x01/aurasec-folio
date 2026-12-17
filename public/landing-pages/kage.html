@@ -2828,6 +2828,7 @@ function buildShell() {
   stair.receiveShadow = true; stair.castShadow = true; scene.add(stair);
   const rail = new THREE.Mesh(mergeGeos(cheeks), wallMat);
   rail.receiveShadow = true; rail.castShadow = true; scene.add(rail);
+  WORLD.stair = stair; WORLD.rail = rail;
 }
 
 /* ------------------------------------------------------- the worship hall
@@ -3195,22 +3196,97 @@ function buildMaple(seed, x, z, scale) {
 }
 
 function buildRocks() {
-  const mat = new THREE.MeshStandardMaterial({ color: 0x141a1c, roughness: .46, metalness: .10 });
-  const rnd = mulberry32(404), n = noise2D(88);
+  /* Hero foreground boulders, redesign: welded smooth spheres (no facet
+     normals) cut with stepped sedimentary shelves and a flattened footing,
+     under one procedural stone shader — grain, pale lichen crusts and a moss
+     cap that hangs over the damp base. */
+  const rnd = mulberry32(404);
   const spots = [[-6.2, -5.4, .95], [-7.4, -2.1, .7], [6.6, -7.2, .8], [8.0, -4.0, 1.05],
                  [-9.0, -8.4, 1.15], [9.6, -9.2, .9], [3.4, -7.8, .55], [-3.2, -8.6, .6]];
+  const mat = new THREE.MeshStandardMaterial({ color: 0x4e5753, roughness: .82, metalness: .04 });
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = 'attribute float aRockY;\nvarying vec3 vRockW;\nvarying vec3 vRockN;\nvarying float vRockY;\n' + sh.vertexShader
+      .replace('#include <beginnormal_vertex>',
+        '#include <beginnormal_vertex>\n' +
+        'vRockN = normalize(mat3(modelMatrix) * objectNormal);\n' +
+        'vRockY = aRockY;')
+      .replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n' +
+        'vRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'varying vec3 vRockW;\nvarying vec3 vRockN;\nvarying float vRockY;\n' +
+      'float rHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+      'float rNoise(vec2 p) {\n' +
+      '  vec2 i = floor(p), f = fract(p);\n' +
+      '  f = f * f * (3.0 - 2.0 * f);\n' +
+      '  return mix(mix(rHash(i), rHash(i + vec2(1.0, 0.0)), f.x), mix(rHash(i + vec2(0.0, 1.0)), rHash(i + vec2(1.0, 1.0)), f.x), f.y);\n' +
+      '}\n' +
+      'float rFbm(vec2 p) { return rNoise(p) * 0.55 + rNoise(p * 2.1 + 3.7) * 0.30 + rNoise(p * 4.3 - 1.9) * 0.15; }\n' +
+      sh.fragmentShader
+      .replace('#include <color_fragment>',
+        '#include <color_fragment>\n' +
+        'vec2 rUv = vec2(vRockW.x + vRockW.z * 0.63, vRockW.z - vRockW.x * 0.31 + vRockW.y * 1.7);\n' +
+        'float rGrain = rFbm(rUv * 3.0);\n' +
+        'float rSpeck = rNoise(rUv * 20.0);\n' +
+        'diffuseColor.rgb *= 0.64 + 0.54 * rGrain + (rSpeck - 0.5) * 0.22;\n' +
+        'float rUp = clamp(vRockN.y, 0.0, 1.0);\n' +
+        'float rLich = smoothstep(0.58, 0.70, rFbm(rUv * 2.0 + 11.0)) * smoothstep(-0.05, 0.55, vRockN.y);\n' +
+        'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.155, 0.185, 0.12), rLich * 0.50);\n' +
+        'float rDamp = 1.0 - smoothstep(-0.40, -0.06, vRockY);\n' +
+        'float rMoss = smoothstep(0.34, 0.78, rUp * 0.92 + rNoise(rUv * 2.7 + 5.0) * 0.42 - 0.10 + rDamp * 0.45);\n' +
+        'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.014, 0.043, 0.026), rMoss * 0.82);\n' +
+        'diffuseColor.rgb *= mix(1.0, 0.52, rDamp * 0.85);')
+      .replace('#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\n' +
+        'roughnessFactor = mix(roughnessFactor, 0.96, rMoss);\n' +
+        'roughnessFactor = mix(roughnessFactor, 0.48, rDamp * 0.80);');
+  };
+
   spots.forEach((s, i) => {
-    const geo = new THREE.IcosahedronGeometry(s[2], 2);
-    const p = geo.attributes.position;
+    const R = s[2];
+    const nA = noise2D(517 + i * 31), nB = noise2D(733 + i * 17), nC = noise2D(941 + i * 7);
+    const g = new THREE.SphereGeometry(1, 26, 18);
+    const p = g.attributes.position;
+    const shaped = [];
     for (let v = 0; v < p.count; v++) {
-      const vx = p.getX(v), vy = p.getY(v), vz = p.getZ(v);
-      const d = 1 + .34 * fbm(n, vx * 1.6 + i * 7, vz * 1.6 + vy, 3, 2.2, .5);
-      p.setXYZ(v, vx * d, vy * d * .68, vz * d);
+      const dx = p.getX(v), dy = p.getY(v), dz = p.getZ(v);
+      let r = 0.80 + 0.42 * fbm(nA, dx * 1.45 + 3.1 + i, dz * 1.45 - 2.3, 3, 2.0, .55);
+      r += 0.12 * fbm(nB, dy * 1.1 + dx * .8, dz * 1.1 + 5.2, 2, 2.0, .5) - 0.06;
+      /* stepped bedding shelves: wide flat layers with a quick riser between */
+      const t = (dy * r * 0.78 + 0.55) * 3.6;
+      const fl = Math.floor(t), fr = t - fl;
+      const stepped = (fl + Math.pow(fr, 2.3)) / 3.6 - 0.55;
+      let y = dy * r * 0.78 * 0.42 + stepped * 0.58;
+      const shelf = 1.0 + 0.11 * Math.sin(y * 11.0 + 1.4 * fbm(nC, dx * 1.9, dz * 1.9, 2, 2.0, .5));
+      let x = dx * r * 1.20 * shelf;
+      let z = dz * r * 0.96 * shelf;
+      if (y < -0.38) y = -0.38 + (y + 0.38) * 0.14;
+      shaped.push(x * R, y * R, z * R);
     }
+    /* weld the sphere seam + poles so computeVertexNormals gives one smooth surface */
+    const key = j => Math.round(shaped[j] / R * 4096) + ',' + Math.round(shaped[j + 1] / R * 4096) + ',' + Math.round(shaped[j + 2] / R * 4096);
+    const map = new Map(), pos = [], remap = new Uint32Array(p.count);
+    let vc = 0;
+    for (let v = 0; v < p.count; v++) {
+      const k = key(v * 3);
+      let id = map.get(k);
+      if (id === undefined) { id = vc++; map.set(k, id); pos.push(shaped[v * 3], shaped[v * 3 + 1], shaped[v * 3 + 2]); }
+      remap[v] = id;
+    }
+    const idx = g.index, tri = [];
+    for (let j = 0; j < idx.count; j += 3) {
+      const a = remap[idx.getX(j)], b = remap[idx.getX(j + 1)], c = remap[idx.getX(j + 2)];
+      if (a !== b && b !== c && a !== c) tri.push(a, b, c);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const ry = new Float32Array(pos.length / 3);
+    for (let v = 0; v < ry.length; v++) ry[v] = pos[v * 3 + 1] / R;
+    geo.setAttribute('aRockY', new THREE.BufferAttribute(ry, 1));
+    geo.setIndex(tri);
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mat);
-    m.position.set(s[0], s[2] * .30, s[1]);
-    m.rotation.set(rnd(), rnd() * TAU, rnd() * .4);
+    m.position.set(s[0], R * .30, s[1]);
+    m.rotation.set((rnd() - 0.5) * 0.14, rnd() * TAU, (rnd() - 0.5) * 0.14);
     m.castShadow = true; m.receiveShadow = true;
     scene.add(m);
   });
@@ -4136,7 +4212,8 @@ function buildCardCloth() {
 }
 
 function buildLights() {
-  scene.add(new THREE.HemisphereLight(0x53838f, 0x060a08, .13));
+  const hemi = new THREE.HemisphereLight(0x53838f, 0x060a08, .13);
+  scene.add(hemi); WORLD.hemi = hemi;
 
   const key = new THREE.DirectionalLight(0xb6dbe4, 1.22);
   key.position.set(2.6, 21, 2.5);
@@ -4891,7 +4968,7 @@ function updateWorld(dt) {
   });
 
   /* the type rises from behind the grass, then dissolves as you close on it */
-  if (WORD.group) {
+  if (WORD.group && !RIG.walk) {
     const near = smooth(0.02, 0.92, RIG.smooth);
     WORD.glyphs.forEach((g, i) => {
       const st = clamp((WORD.reveal - i * .075) / .62, 0, 1);
@@ -4903,7 +4980,7 @@ function updateWorld(dt) {
   }
   /* the cut-out layers dissolve as the camera reaches them, so the path can
      walk straight through the garden instead of steering around the veil */
-  if (WORLD.fg) WORLD.fg.forEach(m => {
+  if (WORLD.fg && !RIG.walk) WORLD.fg.forEach(m => {
     const a = smooth(.9, 4.6, camera.position.z - m.position.z);
     m.material.opacity = a;
     m.visible = a > .006;
@@ -4988,9 +5065,11 @@ const JOBS = [
     });
   }],
   ['Growing the maples', () => {
-    buildMaple(71, 12.6, -13.0, 1.05); buildMaple(72, -11.8, -9.4, .95);
-    buildMaple(73, 9.2, -19.0, .82);   buildMaple(74, -14.5, -17.5, 1.0);
-    buildMaple(75, 16.5, -6.0, .88);
+    WORLD.maples = [
+      buildMaple(71, 12.6, -13.0, 1.05), buildMaple(72, -11.8, -9.4, .95),
+      buildMaple(73, 9.2, -19.0, .82),   buildMaple(74, -14.5, -17.5, 1.0),
+      buildMaple(75, 16.5, -6.0, .88)
+    ];
   }],
   ['Painting the near grass', () => buildForeground()],
   ['Cutting the word', () => buildWordmark()],
@@ -5073,7 +5152,7 @@ function start() {
   running = true; tPrev = performance.now();
   INTRO.t0 = shot !== null ? 0 : (REDUCE ? performance.now() - 4000 : performance.now());
   queue();
-  window.__kage = window.__secret = { RIG: RIG, WORLD: WORLD, WORD: WORD, CAM: CAM, POST: POST, renderer: renderer, scene: scene, camera: camera, anchors: () => anchors, THREE: (typeof THREE !== 'undefined' ? THREE : null) };
+  window.__kage = window.__secret = { RIG: RIG, WORLD: WORLD, WORD: WORD, CAM: CAM, POST: POST, renderer: renderer, scene: scene, camera: camera, anchors: () => anchors, LOW: LOW, THREE: (typeof THREE !== 'undefined' ? THREE : null) };
 }
 
 if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(boot, 0);
@@ -5087,6 +5166,12 @@ else addEventListener('DOMContentLoaded', boot);
 <script>delete window.__THREE__;</script>
 <!-- the night-watch court: one canvas, one GLB, its own render loop -->
 <script type="module" src="watch/scene.js"></script>
+<!-- the sentinel's quantised geometry, authored in Blender -->
+<script src="watch/sentinel-geo.js"></script>
+<script src="walk-env/shared.js"></script>
+<script src="walk-env/ground-flora.js"></script>
+<script src="walk-env/trees-leaves.js"></script>
+<script src="walk-env/stairs-lights.js"></script>
 <script>
 /* ================= WALK THE NIGHT v2 (playable game layer) =================
    First-person walk in the temple court.
@@ -5174,16 +5259,6 @@ else addEventListener('DOMContentLoaded', boot);
     AU.master.gain.setTargetAtTime(m ? 0 : 0.9, AU.ctx.currentTime, 0.05);
   }
 
-  /* ================= glow texture ================= */
-  function glowTex(THREE) {
-    var S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-    var x = c.getContext('2d'), g = x.createRadialGradient(S/2, S/2, 0, S/2, S/2, S/2);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,220,170,.85)');
-    g.addColorStop(0.55, 'rgba(255,150,70,.28)'); g.addColorStop(1, 'rgba(255,120,50,0)');
-    x.fillStyle = g; x.fillRect(0, 0, S, S);
-    return new THREE.CanvasTexture(c);
-  }
-
   /* ================= state ================= */
   var G = {
     active: false, won: false, got: 0, total: 7,
@@ -5194,11 +5269,12 @@ else addEventListener('DOMContentLoaded', boot);
     landDip: 0, trauma: 0, shakeT: 0, hitStopUntil: 0,
     keys: {}, embers: [], sentinel: null, gateRing: null, gateLight: null, staffOrb: null,
     beacon: null, beaconLight: null, guideMotes: [],
+    envGroup: null, treeColliders: [], extraColliders: [], grassUniforms: null, petalInst: null, petalList: [], fireflies: null, mistMotes: null,
     runStart: 0, runT: 0, savedRunT: 0, seenPeak: 0, gateOpenAt: 0, winT: 0, endTimer: 0, ended: false, endShown: false,
     burstMesh: null, burstPool: [],
     joy: { x: 0, y: 0, id: -1, sx: 0, sy: 0 }, look: { id: -1, lx: 0, ly: 0 },
     /* sentinel brain */
-    sen: { state: 'still', aware: 0, yaw: Math.PI, minT: 0, perceiveT: 0 },
+    sen: { state: 'still', aware: 0, yaw: 0, minT: 0, perceiveT: 0 },
     booted: false, lockWanted: false
   };
   var els = {};
@@ -5219,9 +5295,7 @@ else addEventListener('DOMContentLoaded', boot);
     }
   }
   function groundY(z) {
-    if (z > -11) return 0;
-    var t = Math.min(1, (-11 - z) / 22);
-    return 7 * Math.floor(t * 40 + 0.5) / 40;
+    return (window.WalkEnv && WalkEnv.utils) ? WalkEnv.utils.groundY(z) : 0;
   }
   function toast(main, sub, ms) {
     if (!els['walk-toast']) return;
@@ -5260,6 +5334,60 @@ else addEventListener('DOMContentLoaded', boot);
     try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
   }
 
+  /* ================= game-only stylized environment (walk-env/*.js) ================= */
+
+
+
+
+
+  function buildGameEnv(THREE) {
+    if (G.envGroup) return;
+    var grp = new THREE.Group();
+    grp.visible = false;
+    G.treeColliders = [];
+    G.extraColliders = [];
+    var ctx = {
+      K: K,
+      WORLD: K.WORLD,
+      G: G,
+      isLow: !!(K && K.LOW),
+      REDUCE: REDUCE,
+      renderer: K.renderer,
+      camera: K.camera,
+      uT: K.WORLD && K.WORLD.uT
+    };
+    if (window.WalkEnv) {
+      if (WalkEnv.buildGround) WalkEnv.buildGround(THREE, grp, ctx);
+      if (WalkEnv.buildGrass) WalkEnv.buildGrass(THREE, grp, ctx);
+      if (WalkEnv.buildTrees) WalkEnv.buildTrees(THREE, grp, ctx);
+      if (WalkEnv.buildStairsAndLights) WalkEnv.buildStairsAndLights(THREE, grp, ctx);
+    }
+    K.scene.add(grp);
+    G.envGroup = grp;
+  }
+
+  function toggleGameEnv(on) {
+    if (K && K.WORD && K.WORD.group) K.WORD.group.visible = !on;
+    if (K && K.WORLD && K.WORLD.fg) K.WORLD.fg.forEach(function (m) { m.visible = !on; });
+    if (K && K.WORLD && K.WORLD.floor) K.WORLD.floor.visible = !on;
+    if (K && K.WORLD && K.WORLD.maples) K.WORLD.maples.forEach(function (m) { m.visible = !on; });
+    if (K && K.WORLD && K.WORLD.stair) K.WORLD.stair.visible = !on;
+    if (K && K.WORLD && K.WORLD.rail) K.WORLD.rail.visible = !on;
+    if (K && K.WORLD && K.WORLD.lanterns) {
+      K.WORLD.lanterns.forEach(function (g) {
+        g.children.forEach(function (c) { if (!c.isLight) c.visible = !on; });
+      });
+    }
+    if (K && K.WORLD && K.WORLD.hemi) {
+      /* tune existing scene hemisphere fill cleanly instead of adding lights that recompile scene shaders */
+      K.WORLD.hemi.color.setHex(on ? 0x52829c : 0x53838f);
+      K.WORLD.hemi.groundColor.setHex(on ? 0x09120f : 0x060a08);
+      K.WORLD.hemi.intensity = on ? 0.34 : 0.13;
+    }
+    if (G.envGroup) G.envGroup.visible = !!on;
+    if (K && K.WORLD && K.WORLD.key && K.WORLD.key.shadow) K.WORLD.key.shadow.needsUpdate = true;
+  }
+
   /* ================= world build ================= */
   /* Level beats: teach (ember dead ahead) -> develop (lanterns L/R) ->
      climb (stairs) -> rest vista (top) -> climax gate. Every ember is
@@ -5273,6 +5401,57 @@ else addEventListener('DOMContentLoaded', boot);
     [-6.0, -6.0],   /* optional far corner (exploration reward) */
     [0, -32.0]      /* vista rest, just before the sentinel */
   ];
+  /* ================= the sentinel's body =================
+     Authored in Blender (scripts/blender/build-sentinel.py) and shipped as
+     quantised int16 geometry in watch/sentinel-geo.js. This page's three is
+     r149, so the r187 GLTFLoader that serves the diorama's copy of him cannot
+     be used here — the payload is a handful of typed arrays instead. */
+  /* tuned darker than the Blender palette: the walk scene's key light and
+     post pass lift these back up, and the court needs him as a silhouette */
+  var GUARD_MATS = {
+    Ink:       [0x2f3843, 0.92, 0.02],
+    InkDeep:   [0x1e242c, 0.90, 0.04],
+    Bone:      [0xd9e2d8, 0.50, 0.03],
+    Vermilion: [0xc9241c, 0.70, 0.00],
+    Wood:      [0x3d2c1e, 0.85, 0.00],
+    Iron:      [0x171b21, 0.60, 0.50]
+  };
+  function sentinelModel(THREE) {
+    var src = window.SENTINEL_GEO;
+    if (!src || !src.parts || !src.parts.length) return null;
+    var U = src.unit;
+    var bytes = function (b64) {
+      var bin = atob(b64), out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    };
+    var group = new THREE.Group(), mats = {};
+    src.parts.forEach(function (part) {
+      var q = new Int16Array(bytes(part.p).buffer);
+      var pos = new Float32Array(q.length);
+      for (var i = 0; i < q.length; i += 3) {
+        /* Blender (x, y, z) → three (x, z, -y): he faces +Z, which is the yaw
+           the sentinel brain already aims at the walker */
+        pos[i] = q[i] / U;
+        pos[i + 1] = q[i + 2] / U;
+        pos[i + 2] = -q[i + 1] / U;
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(part.i).buffer), 1));
+      geo.computeVertexNormals();
+      var spec = GUARD_MATS[part.m] || GUARD_MATS.Ink;
+      var mat = mats[part.m] || (mats[part.m] = new THREE.MeshStandardMaterial({
+        color: spec[0], roughness: spec[1], metalness: spec[2]
+      }));
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = false;
+      group.add(mesh);
+    });
+    return group;
+  }
+
   function buildWorld() {
     var THREE = (K && K.THREE) || window.THREE;
     if (!THREE || !THREE.Vector3) return false;
@@ -5281,7 +5460,7 @@ else addEventListener('DOMContentLoaded', boot);
     G.prev = G.pos.clone();
     G.vel = new THREE.Vector3(0, 0, 0);
     G.eyeSm = 1.65;
-    var tex = glowTex(THREE);
+    var tex = WalkEnv.utils.glowTex(THREE);
     EMBER_SPOTS.slice(0, G.total).forEach(function (p, i) {
       var y = groundY(p[1]);
       var grp = new THREE.Group(); grp.position.set(p[0], y, p[1]);
@@ -5308,13 +5487,17 @@ else addEventListener('DOMContentLoaded', boot);
     var ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.07, 10, 40),
       new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.0, fog: false }));
     ring.position.y = 1.8; gate.add(ring); G.gateRing = ring;
-    var robe = new THREE.MeshStandardMaterial({ color: 0x171310, roughness: 0.92, metalness: 0.05, emissive: 0xe0231c, emissiveIntensity: 0.07 });
-    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.62, 1.9, 12), robe); body.position.y = 0.95; body.castShadow = true; gate.add(body);
-    var hood = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 12), robe); hood.position.y = 2.15; gate.add(hood);
-    var staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 8),
-      new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.8 })); staff.position.set(0.55, 1.2, 0.1); gate.add(staff);
+    /* his body is the Blender-authored guard; the primitives below only stand
+       in if that payload is missing, so a bad asset never costs the chapter */
+    var guard = sentinelModel(THREE);
+    if (guard) gate.add(guard);
+    else {
+      var robe = new THREE.MeshStandardMaterial({ color: 0x171310, roughness: 0.92, metalness: 0.05, emissive: 0xe0231c, emissiveIntensity: 0.07 });
+      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.62, 1.9, 12), robe); body.position.y = 0.95; body.castShadow = true; gate.add(body);
+      var hood = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 12), robe); hood.position.y = 2.15; gate.add(hood);
+    }
     var orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xff8a4c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85 }));
-    orb.position.set(0.55, 2.45, 0.1); orb.scale.setScalar(0.5); gate.add(orb); G.staffOrb = orb;
+    orb.position.set(0.355, 2.05, 0.03); orb.scale.setScalar(0.5); gate.add(orb); G.staffOrb = orb;
     var gl2 = new THREE.PointLight(0xff5a24, 0, 12, 2); gl2.position.y = 2.0; gate.add(gl2); G.gateLight = gl2;
     G.sentinel = gate; K.scene.add(gate);
     /* sky beacon: a vertical vermilion pillar that wakes at 7/7 so the
@@ -5330,6 +5513,7 @@ else addEventListener('DOMContentLoaded', boot);
       ms.userData = { u: mi / 22 };
       K.scene.add(ms); G.guideMotes.push(ms);
     }
+    buildGameEnv(THREE);
     /* restore saved progress */
     var sv = loadSave();
     if (sv && sv.got) sv.got.forEach(function (idx) {
@@ -5382,6 +5566,7 @@ else addEventListener('DOMContentLoaded', boot);
     var ec = els['walk-end']; if (ec) { ec.classList.remove('on'); ec.setAttribute('aria-hidden','true'); }
     hudProgress();
     K.RIG.walk = true;
+    toggleGameEnv(true);
     document.body.classList.add('is-walking');
     document.body.classList.remove('is-locked');
     if (els['walk-ui']) { els['walk-ui'].classList.add('onprompt'); els['walk-ui'].setAttribute('aria-hidden', 'false'); }
@@ -5396,6 +5581,7 @@ else addEventListener('DOMContentLoaded', boot);
     G.active = false; G.lockWanted = false; G.endShown = false; G.keys = {};
     var ec = els['walk-end']; if (ec) { ec.classList.remove('on'); ec.setAttribute('aria-hidden','true'); }
     if (K && K.RIG) K.RIG.walk = false;
+    toggleGameEnv(false);
     document.body.classList.remove('is-walking');
     if (els['walk-ui']) { els['walk-ui'].classList.remove('onprompt'); els['walk-ui'].setAttribute('aria-hidden', 'true'); }
     if (document.pointerLockElement) document.exitPointerLock();
@@ -5503,8 +5689,9 @@ else addEventListener('DOMContentLoaded', boot);
     G.pos.x = Math.max(-12, Math.min(12, G.pos.x));
     G.pos.z = Math.max(-40, Math.min(15, G.pos.z));
     if (G.pos.z < -11 && G.pos.z > -33) G.pos.x = Math.max(-4.4, Math.min(4.4, G.pos.x));
-    /* circle colliders: lanterns + sentinel trunk */
+    /* circle colliders: lanterns + hero tree trunks + sentinel */
     var colliders = ((K.WORLD && K.WORLD.lanterns) || []).map(function (g) { return { x: g.position.x, z: g.position.z, r: 0.85 }; });
+    for (var ti = 0; ti < G.treeColliders.length; ti++) colliders.push(G.treeColliders[ti]);
     if (G.sentinel) colliders.push({ x: 0, z: -34.5, r: 1.0 });
     for (var i = 0; i < colliders.length; i++) {
       var c = colliders[i], ddx = G.pos.x - c.x, ddz = G.pos.z - c.z, dd = Math.hypot(ddx, ddz);
@@ -5641,6 +5828,9 @@ else addEventListener('DOMContentLoaded', boot);
       els['walk-arrow'].style.transform = 'rotate(' + (rel * 180 / Math.PI).toFixed(1) + 'deg)';
     }
 
+    /* game-only grass player-bend uniform, drifting petals, meadow fireflies & stair lights (zero per-frame allocs) */
+    if (window.WalkEnv && WalkEnv.update) WalkEnv.update(t, simDt, rx, rz, REDUCE);
+
     /* bursts */
     if (G.burstMesh) {
       var posA = G.burstMesh.geometry.attributes.position.array, AA = G.burstMesh.geometry.attributes.aA.array;
@@ -5661,7 +5851,7 @@ else addEventListener('DOMContentLoaded', boot);
     var S = G.sen;
     if (G.sentinel) {
       var gp = G.sentinel.position;
-      var wantYaw = S.state === 'aware' || G.won ? Math.atan2(rx - gp.x, rz - gp.z) : Math.PI;
+      var wantYaw = S.state === 'aware' || G.won ? Math.atan2(rx - gp.x, rz - gp.z) : 0;
       S.yaw = angleLerp(S.yaw, wantYaw, 1 - Math.exp(-2.2 * dt));
       G.sentinel.rotation.y = S.yaw;
       G.sentinel.rotation.x = G.won ? Math.min(0.5, G.sentinel.rotation.x + simDt * 0.8) : Math.sin(t * 0.8) * 0.015 + S.aware * 0.05;

@@ -187,10 +187,11 @@ function init(stage, canvas) {
       });
       scene.add(sentinel);
 
-      const clip = gltf.animations[0];
-      if (clip) {
+      /* Blender exports one clip per animated node — the torso's sway and the
+         head's nod — so every clip plays, not just the first. */
+      if (gltf.animations.length) {
         mixer = new THREE.AnimationMixer(sentinel);
-        mixer.clipAction(clip).play();
+        gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
         mixer.setTime(0.6); // open on the clip already breathing
       }
 
